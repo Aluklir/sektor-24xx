@@ -4,7 +4,7 @@ import {applyTheme} from './theme.js';
 import {beginThrow, finishThrow, clearThrow} from './dice.js';
 import {e, icon, btn, field, submit, localGet, localSet, api, regions} from './ui.js';
 import {header, crumbs, cover, footer, worldPage, archivePage, wizard, draftStep} from './setup.js';
-import {chat, sheet, gameSide, mapPanel, drawMap, journal} from './play.js';
+import {chat, chatPage, chatPageSize, chatNavigation, sheet, gameSide, mapPanel, drawMap, journal} from './play.js';
 
 const main = document.querySelector('#content'), dialog = document.querySelector('#dialog'), toast = document.querySelector('#notice');
 const state = {
@@ -34,7 +34,7 @@ const state = {
   busyLabel: '',
 
 
-  historyLimit: 45
+  chatStart: null
 };
 let noticeTimer, routerVersion = 0, mapObserver = null;
 document.querySelector('#top').innerHTML = header();
@@ -246,10 +246,11 @@ function render() {
       const v = state.view;
 
 
-      const panel = v === 'sheet' ? sheet(c) : v === 'map' ? mapPanel(c) : v === 'journal' ? journal(c) : chat(c, state);
+      const page = v === 'chat' ? chatPage(c.messages.length, state.chatStart) : null;
+      const panel = v === 'sheet' ? sheet(c) : v === 'map' ? mapPanel(c) : v === 'journal' ? journal(c) : chat(c, state, page);
 
 
-      main.innerHTML = crumbs(c.title) + cover(c.title, c.map?.name || 'Игровая сессия', true) + regions(gameSide(c), v, panel) + footer();
+      main.innerHTML = crumbs(c.title) + cover(c.title, c.map?.name || 'Игровая сессия', true) + regions(gameSide(c), v, panel, page ? chatNavigation(page) : '') + footer();
 
 
       const canvas = document.querySelector('#mapCanvas');
@@ -345,7 +346,7 @@ async function route() {
       state.step = localGet('wizard.' + c.id + '.' + c.draftId, draftStep(c.draft));
 
 
-      if (changed) state.historyLimit = 45;
+      state.chatStart = null;
 
 
       localSet('current', c.id)
@@ -366,7 +367,7 @@ async function route() {
     render();
 
 
-    if (section === 'campaign' && state.view === 'chat' && state.c?.status !== 'draft') scrollToEntry(); else window.scrollTo(0, 0)
+    if (state.page === 'campaign' && state.view === 'chat' && state.c?.status !== 'draft') scrollToEntry(); else window.scrollTo(0, 0)
 
 
   } catch (error) {
@@ -387,18 +388,15 @@ async function route() {
   }
 }
 function scrollToEntry() {
-
-
-  requestAnimationFrame(() => {
-
-
-    const target = main.querySelector('.replybox:last-child');
-
-
-    if (target) target.scrollIntoView({block: 'nearest'})
-
-
-  })
+  const panel = main.querySelector('.chat-panel') || main.querySelector('.replybox:last-child');
+  requestAnimationFrame(() => { if (panel?.isConnected) panel.scrollIntoView({block: 'end'}); });
+}
+function scrollToMessage(index) {
+  const message = state.c.messages[index];
+  const target = message && document.getElementById('turn-' + message.id);
+  if (!target) return;
+  const nav = main.querySelector('.campaign-nav');
+  window.scrollBy(0, target.getBoundingClientRect().top - nav.offsetHeight - 12);
 }
 async function send(type, args = {}, opts = {}) {
 
@@ -444,7 +442,11 @@ async function send(type, args = {}, opts = {}) {
 
   }[type] || 'Сохраняем…';
 
-  if (opts.renderBusy !== false) render();
+  if (opts.scroll !== false && state.view === 'chat') state.chatStart = null;
+  if (opts.renderBusy !== false) {
+    render();
+    if (opts.scroll !== false && state.view === 'chat') scrollToEntry();
+  }
 
 
   let ok = false;
@@ -486,7 +488,7 @@ async function send(type, args = {}, opts = {}) {
       render();
 
 
-      if (state.view === 'chat') document.getElementById('turn-' + entry.id)?.scrollIntoView({block: 'center'});
+      if (state.view === 'chat' && state.chatStart === null) scrollToEntry();
 
 
     } catch { /* The command response is authoritative if this local read fails. */}
@@ -576,7 +578,7 @@ async function send(type, args = {}, opts = {}) {
     if (ok || opts.renderBusy !== false || state.c?.revision !== c.revision) render();
 
 
-    if (opts.scroll !== false && state.page === 'campaign' && state.view === 'chat') scrollToEntry()
+    if (opts.scroll !== false && state.c?.id === id && state.page === 'campaign' && state.view === 'chat' && state.chatStart === null) scrollToEntry()
 
 
   }
@@ -584,7 +586,7 @@ async function send(type, args = {}, opts = {}) {
 
   return ok;
 }
-function visibleView(v) {
+function visibleView(v, messageIndex) {
 
 
   if (!state.c) return;
@@ -592,6 +594,7 @@ function visibleView(v) {
 
   clearThrow();
   state.view = v;
+  state.chatStart = messageIndex ?? null;
 
 
   history.replaceState(null, '', '#campaign/' + encodeURIComponent(state.c.id) + '/' + v);
@@ -599,7 +602,9 @@ function visibleView(v) {
   render();
 
 
-  window.scrollTo(0, 0)
+  if (v !== 'chat') window.scrollTo(0, 0);
+  else if (messageIndex !== undefined) scrollToMessage(messageIndex);
+  else scrollToEntry();
 }
 function actionTarget(el) {
 
@@ -788,6 +793,18 @@ document.addEventListener('click', async event => {
   }
 
 
+  if (['chat-first', 'chat-last', 'older', 'newer'].includes(a)) {
+    const total = state.c.messages.length;
+    const {first, end} = chatPage(total, state.chatStart);
+    if (a === 'chat-last') state.chatStart = null;
+    else if (a === 'chat-first') state.chatStart = 0;
+    else if (a === 'older') state.chatStart = Math.max(0, first - chatPageSize);
+    else state.chatStart = end;
+    render();
+    if (a === 'chat-last' || !total) scrollToEntry();
+    else scrollToMessage(a === 'older' ? first - 1 : state.chatStart);
+    return;
+  }
   if (state.busy) return;
 
 
@@ -807,19 +824,6 @@ document.addEventListener('click', async event => {
   }
 
 
-  if (a === 'older') {
-
-
-    state.historyLimit += 45;
-
-
-    render();
-
-
-    return
-
-
-  }
 
 
 
@@ -901,13 +905,7 @@ document.addEventListener('click', async event => {
     if (i < 0) return;
 
 
-    state.historyLimit = Math.max(state.historyLimit, state.c.messages.length - i);
-
-
-    visibleView('chat');
-
-
-    requestAnimationFrame(() => document.getElementById('turn-' + v)?.scrollIntoView({block: 'center'}));
+    visibleView('chat', i);
 
 
     return

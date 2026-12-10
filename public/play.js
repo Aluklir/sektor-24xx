@@ -141,11 +141,25 @@ function chatControls(c, state) {
 
   return '<form class="replybox" id="act-form"><label class="field"><span>Ваше действие</span><textarea name="text" maxlength="3500" rows="2" required placeholder="Что делает персонаж?">' + e(localGet('action.' + c.id, '')) + '</textarea></label><div class="actions">' + submit('Отправить', 'send') + '</div></form>';
 }
-export function chat(c, state) {
+export const chatPageSize = 45;
+
+export function chatPage(total, start) {
+  const latest = Math.max(0, total - chatPageSize);
+  const first = start === null ? latest : Math.max(0, Math.min(start, total - 1));
+  return {first, end: Math.min(first + chatPageSize, total), total};
+}
+
+export function chatNavigation({first, end, total}) {
+  return '<nav class="chat-nav" aria-label="Навигация по переписке"><span class="chat-range">' +
+    (total ? (first + 1) + '–' + end + ' из ' + total : 'Нет сообщений') + '</span>' +
+    btn('chat-first', 'В начало', 'chat-jump', 'up') + btn('chat-last', 'В конец', 'chat-jump', 'down') + '</nav>';
+}
+
+export function chat(c, state, {first, end, total}) {
 
 
 
-  const all = c.messages || [], visible = all.slice(-state.historyLimit);
+  const visible = c.messages.slice(first, end);
 
 
 
@@ -161,11 +175,12 @@ export function chat(c, state) {
 
 
 
-    + (all.length > visible.length ? btn('older', 'Показать предыдущие ходы', 'ghost', 'clock') : '')
+    + (first > 0 ? btn('older', 'Предыдущие сообщения', 'history-page', 'up') : '')
 
 
 
     + visible.map(m => entry(m, c)).join('')
+    + (end < total ? btn('newer', 'Следующие сообщения', 'history-page', 'down') : '')
 
 
 
@@ -173,7 +188,10 @@ export function chat(c, state) {
 
 
 
-    + (c.advancement && c.status === 'active' ? '<div class="replybox"><div class="spread"><h3>Доступно повышение навыка</h3>' + btn('view', 'В чарник', 'text-btn', 'arrow', 'sheet') + '</div></div>' : '')
+    + (end === total ? currentTurn() : '') + '</div>';
+
+  function currentTurn() {
+    return (c.advancement && c.status === 'active' ? '<div class="replybox"><div class="spread"><h3>Доступно повышение навыка</h3>' + btn('view', 'В чарник', 'text-btn', 'arrow', 'sheet') + '</div></div>' : '')
 
 
 
@@ -181,11 +199,8 @@ export function chat(c, state) {
       (c.canRegenerate ? btn('regenerate', 'Перегенерировать ответ', 'text-btn') : '') +
       (c.canUndoAction ? btn('undoAction', 'Отменить моё действие', 'text-btn') : '') + '</div>' : '')
     + encounterStrip(c)
-    + chatControls(c, state)
-
-
-
-    + '</div>'
+    + chatControls(c, state);
+  }
 }
 function listSkills(skills) {
 

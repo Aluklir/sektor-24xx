@@ -1,4 +1,7 @@
 const glyphs = {
+  refresh: '<path d="M20 10a8 8 0 1 0-1.7 7M20 4v6h-6"/>',
+  up: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
+  down: '<path d="M12 5v14m-6-6 6 6 6-6"/>',
 
 
 
@@ -338,7 +341,7 @@ export function prettyTime(raw) {
 
   return Number.isNaN(+d) ? '' : d.toLocaleDateString('ru-RU', {day: 'numeric', month: 'short', year: 'numeric'})
 }
-export function regions(c, view, draw) {
+export function regions(c, view, draw, navigation = '') {
 
 
 
@@ -346,7 +349,7 @@ export function regions(c, view, draw) {
 
 
 
-  return '<nav class="tabs" aria-label="Разделы кампании">'
+  return '<div class="campaign-nav"><nav class="tabs" aria-label="Разделы кампании">'
 
 
 
@@ -354,7 +357,7 @@ export function regions(c, view, draw) {
 
 
 
-    + '</nav><div class="game-layout"><section class="active-view">'
+    + '</nav>' + navigation + '</div><div class="game-layout"><section class="active-view">'
 
 
 

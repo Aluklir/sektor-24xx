@@ -506,7 +506,31 @@ p,
 }
 
 .header-tools {
-  gap: 4px
+  gap: 4px;
+  flex: none;
+}
+
+.update-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  flex: none;
+  min-height: 44px;
+  padding: 0 .55rem;
+  font: 600 .85rem/1 var(--sans);
+  color: var(--accent);
+  white-space: nowrap;
+  border-radius: 5px;
+}
+
+.update-button:hover, .chat-jump:hover, .history-page:hover {
+  background: var(--panel2);
+}
+
+.update-button .icon, .chat-jump .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
 .header-button,
@@ -1073,17 +1097,54 @@ input[type=checkbox] {
   gap: 20px
 }
 
-.tabs {
+.campaign-nav {
   position: sticky;
   top: 0;
   z-index: 3;
+  background: var(--bg);
+  margin-top: 8px;
+}
+
+.tabs {
   display: flex;
   align-items: center;
   gap: 4px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
-  backdrop-filter: blur(14px);
-  margin-top: 8px
+}
+
+.chat-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-range {
+  color: var(--muted);
+  font: .75rem/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+
+.chat-jump, .history-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 8px;
+  min-height: 44px;
+  font-size: .8rem;
+  color: var(--ink);
+  border-radius: 5px;
+}
+
+.history-page {
+  align-self: center;
+  color: var(--accent);
+  padding-inline: 12px;
+  border: 1px solid var(--line);
 }
 
 .tab {
@@ -1685,23 +1746,29 @@ button:disabled:active {
 @media(max-width:640px) {
   .top-inner {
     height: 56px;
-    padding: 0 15px
+    padding: 0 12px;
+    gap: 5px;
   }
 
   .brand-code {
-    font-size: .66rem;
-    padding-left: 9px
+    display: none;
   }
 
   .brand {
-    gap: 8px
+    gap: 6px;
+    min-width: 0;
   }
 
   .brand-name {
-    font-size: 1.19rem
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(16px, 5vw, 1.19rem);
   }
 
   .brand-mark {
+    flex: none;
     transform: scale(.86) skewY(-7deg);
     transform-origin: left center;
     width: 24px
@@ -1713,6 +1780,11 @@ button:disabled:active {
 
   .header-tools {
     gap: 0
+  }
+
+  .update-button {
+    gap: 4px;
+    padding-inline: 5px;
   }
 
   .header-button {
@@ -1847,8 +1919,11 @@ button:disabled:active {
     padding: 11px
   }
 
-  .tabs {
+  .campaign-nav {
     margin-top: 6px;
+  }
+
+  .tabs {
     gap: 0;
     justify-content: space-between
   }
@@ -1908,12 +1983,6 @@ button:disabled:active {
     font-size: 1.45rem
   }
 
-  .header-tools .secondary {
-    min-height: 34px;
-    padding: 5px 8px;
-    font-size: .77rem
-  }
-
   .technical {
     font-size: .62rem
   }
@@ -1924,6 +1993,9 @@ button:disabled:active {
 }
 
 @media(max-width:350px) {
+  .update-button .icon {
+    display: none;
+  }
   .tab {
     font-size: .66rem
   }
