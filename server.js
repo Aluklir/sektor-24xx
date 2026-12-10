@@ -140,12 +140,12 @@ function serve() {
     server.close(() => { if (process.connected) process.send({ restart: revision }, () => process.disconnect()); });
   } });
   server.on('error', error => {
-    console.error(error.code === 'EADDRINUSE' ? 'Этот порт уже занят. Откройте запущенную игру или задайте другой PORT.' : error.message);
+    console.error(error.code === 'EADDRINUSE' ? 'Порт ' + port + ' уже занят. Остановите предыдущий сервер в его окне Termux через Ctrl+C, затем повторите запуск.' : error.message);
     process.exitCode = 1;
     if (process.connected) process.disconnect();
   });
   server.listen(port, '127.0.0.1', () => {
-    console.log('Сектор · 24XX\nОткройте в браузере телефона: http://127.0.0.1:' + port + '\nОстановка: Ctrl+C');
+    console.log('Сектор · 24XX · версия ' + metadata.version + '\nОткройте в браузере телефона: http://127.0.0.1:' + port + '\nОстановка: Ctrl+C');
     process.send('ready');
   });
   const stop = () => { if (server.listening) server.close(); if (process.connected) process.disconnect(); };

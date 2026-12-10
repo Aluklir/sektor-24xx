@@ -527,6 +527,17 @@ p,
   background: var(--panel2);
 }
 
+.update-command {
+  display: block;
+  margin-block: .7rem;
+  padding: .6rem .75rem;
+  background: var(--panel2);
+  color: var(--ink);
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .update-button .icon, .chat-jump .icon {
   width: 16px;
   height: 16px;

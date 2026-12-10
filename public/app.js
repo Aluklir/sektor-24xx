@@ -76,6 +76,17 @@ function dialogError(text) {
 
   if (el) el.textContent = text; else notify(text)
 }
+function showUpdateError(status, error) {
+  if (error.status !== 404 && error.status !== 405) {
+    status.textContent = error.message;
+    return;
+  }
+  const command = document.createElement('code');
+  command.className = 'update-command';
+  command.textContent = 'cd ~/sektor-24xx && git pull --ff-only origin main && sh start.sh --from-checkout';
+  status.replaceChildren('Запущенный сервер не поддерживает обновление из игры. В Termux нажмите Ctrl+C в окне игры и выполните команду:', command,
+    'Когда появится адрес игры, обновите страницу в браузере.');
+}
 function showSettings() {
 
 
@@ -151,7 +162,8 @@ function showSettings() {
 
   }) + '</div><p class="error" role="alert"></p><div class="actions end">' + submit('Сохранить', 'check') + '</div></form>');
   const status = dialog.querySelector('#update-status');
-  api('/api/update').then(info => { if (!status.textContent) status.textContent = 'Установлена версия ' + info.version; }).catch(() => {});
+  api('/api/update').then(info => { if (!status.textContent) status.textContent = 'Установлена версия ' + info.version; })
+    .catch(error => { if (!status.textContent) showUpdateError(status, error); });
 }
 function showNote(kind, id) {
 
@@ -683,7 +695,7 @@ document.addEventListener('click', async event => {
       }
       throw new Error('Сервер ещё не ответил. Обновите страницу или снова запустите игру.');
     } catch (error) {
-      status.textContent = error.message;
+      showUpdateError(status, error);
     } finally {
       target.disabled = false;
       if (form) form.inert = false;
