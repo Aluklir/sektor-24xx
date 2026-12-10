@@ -4,7 +4,7 @@ import {e, icon, btn, field, submit, heading, localGet, message, prettyTime, sta
 export function header() {
 
 
-  return '<div class="top-inner"><button class="brand" type="button" data-action="archive" aria-label="Сектор. Архив кампаний"><span class="brand-mark" aria-hidden="true"><i></i></span><span class="brand-name">СЕКТОР</span><span class="brand-code">24XX</span></button><div class="header-tools">'
+  return '<div class="top-inner"><button class="brand" type="button" data-action="archive" aria-label="Alto. Архив кампаний"><span class="brand-mark" aria-hidden="true"><i></i></span><span class="brand-name">Alto</span></button><div class="header-tools">'
 
     + btn('app-update', 'Обновить', 'update-button', 'refresh')
 
@@ -38,12 +38,12 @@ export function steps(n) {
 export function footer() {
 
 
-  return '<footer class="footer-bar"><span>Сектор · 24XX</span><a class="footer-link" href="/about" target="_blank" rel="noopener">Об игре и лицензиях ↗</a></footer>'
+  return '<footer class="footer-bar"><span>Alto</span><a class="footer-link" href="/about" target="_blank" rel="noopener">Об игре и лицензиях ↗</a></footer>'
 }
 export function settingsInfo(s) {
 
 
-  return '<div class="side-title">' + icon('pulse') + '<h3>Подключение</h3></div>' + facts({'Провайдер': 'rout.my', 'API-ключ': s?.configured ? 'Сохранён' : 'Не задан'}) + btn('settings', s?.configured ? 'Настройки моделей' : 'Настроить подключение', 'text-btn', 'settings')
+  return '<div class="side-title">' + icon('pulse') + '<h3>Подключение</h3></div>' + facts({'Провайдер': 'rout.my', 'API-ключ': s?.configured ? 'Сохранён' : 'Не задан'}) + btn('settings', s?.configured ? 'Настройки моделей' : 'Настроить подключение', 'text-btn', 'settings', 'models')
 }
 function selectField(name, label, options, current) {
   return '<label class="field"><span>' + e(label) + '</span><select name="' + name + '">' +
@@ -56,7 +56,7 @@ export function worldPage(settings) {
   const d = localGet('world-draft', {});
 
 
-  return cover('Новая кампания') + steps(0)
+  return cover('Новая кампания', 'Система · 24XX') + steps(0)
 
 
     + '<div class="layout"><section class="panel">'
@@ -327,7 +327,7 @@ export function wizard(c, s, step, busy) {
   else {
 
 
-    controls = '<div class="replybox"><h3>Черновик готов</h3>' + (s.configured ? '' : '<div class="notice-block gutter-top">Для первой сцены нужен ключ rout.my. ' + btn('settings', 'Подключить', 'text-btn', 'key') + '</div>') + '<div class="actions">' + btn('wizard-reset', 'Изменить', 'secondary', 'pencil') + btn('start', 'Начать игру', 'primary', 'arrow') + '</div></div>'
+    controls = '<div class="replybox"><h3>Черновик готов</h3>' + (s.configured ? '' : '<div class="notice-block gutter-top">Для первой сцены нужен ключ rout.my. ' + btn('settings', 'Подключить', 'text-btn', 'key', 'models') + '</div>') + '<div class="actions">' + btn('wizard-reset', 'Изменить', 'secondary', 'pencil') + btn('start', 'Начать игру', 'primary', 'arrow') + '</div></div>'
 
 
   }

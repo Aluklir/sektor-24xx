@@ -1602,6 +1602,97 @@ dialog .icon-button {
   margin: -7px -7px -7px 0
 }
 
+#dialog:has(.settings-form) {
+  width: min(530px, calc(100% - 20px));
+  padding: 0;
+  overflow: hidden;
+}
+
+#dialog:has(.settings-form)[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#dialog:has(.settings-form) > header {
+  flex: none;
+  margin: 0;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.settings-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 14px;
+}
+
+.settings-release, .settings-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.settings-release {
+  padding: 8px 0;
+}
+
+.settings-release .text-btn {
+  margin-inline-start: auto;
+  min-height: 44px;
+  color: var(--accent);
+}
+
+.settings-group {
+  border-top: 1px solid var(--rule);
+}
+
+.settings-group summary {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 16px;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 2px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.settings-group summary::-webkit-details-marker { display: none; }
+.settings-group summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.settings-group summary > .icon { width: 16px; height: 16px; color: var(--muted); }
+.settings-group[open] summary > .icon { transform: rotate(90deg); }
+.settings-symbol {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  background: var(--panel2);
+  color: var(--accent);
+  border-radius: 8px;
+}
+
+.settings-label { display: grid; gap: 2px; }
+.settings-label strong { font-size: 1rem; }
+.settings-label small { font-size: .8rem; color: var(--muted); }
+.settings-controls { display: grid; gap: 12px; padding: 1px 2px 16px; }
+.settings-controls .secondary { justify-self: start; }
+.settings-controls .dice-sample:empty, .settings-save .error:empty { display: none; }
+.settings-save {
+  flex: none;
+  padding: 10px 20px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.settings-save .primary { margin-inline-start: auto; }
+.settings-save .error { flex-basis: 100%; }
+
 .local-file {
   color: var(--muted);
   font: .72rem var(--mono);

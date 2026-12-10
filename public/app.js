@@ -1,5 +1,5 @@
 import {difficultyHints, skillBudget} from './campaign-options.js';
-import {THEMES} from './themes.js';
+import {settingsPanel} from './settings-panel.js';
 import {applyTheme} from './theme.js';
 import {beginThrow, finishThrow, clearThrow} from './dice.js';
 import {e, icon, btn, field, submit, localGet, localSet, api, regions} from './ui.js';
@@ -87,82 +87,14 @@ function showUpdateError(status, error) {
   status.replaceChildren('Запущенный сервер не поддерживает обновление из игры. В Termux нажмите Ctrl+C в окне игры и выполните команду:', command,
     'Когда появится адрес игры, обновите страницу в браузере.');
 }
-function showSettings() {
-
-
-  const s = state.settings;
-
-
-  if (!s) return;
-
-
-  const env = s.keySource === 'env';
-
-
-  const key = env ? '<p class="small muted">Ключ задан в переменной ROUTMY_API_KEY в Termux.</p>' : field('apiKey', s.configured ? 'Заменить ключ rout.my' : 'Ключ rout.my', {type: 'password', autocomplete: 'new-password', placeholder: s.configured ? 'Ключ сохранён' : 'sk_…', hint: 'Ключ хранится на стороне локального сервера.'});
-
-
-  const themes = Object.entries(THEMES).map(([id, name]) =>
-    '<option value="' + id + '"' + (s.theme === id ? ' selected' : '') + '>' + e(name) + '</option>').join('');
-  const historyField = (id, label) => field(id, label, {type: 'number', min: 0, high: 40, required: true, value: s[id]});
-  const memory = '<details class="options"><summary>Меморибук</summary><div class="fields"><p class="hint">Сколько последних сообщений добавлять к памяти каждого хода.</p><div class="setting-grid">' +
-    historyField('recentPlayer', 'От игрока') + historyField('recentSystem', 'От ведущего и системы') + '</div></div></details>';
-  const dice = '<details class="options"><summary>Проверка костей</summary><div class="fields"><p class="hint">Сервер бросает каждую кость отдельно через crypto.randomInt. Для исхода берётся старшая грань.</p>' +
-    '<label class="field"><span>Тестовая кость</span><select name="sampleSides">' + [4,6,8,10,12].map(n => '<option' + (n === 6 ? ' selected' : '') + ' value="' + n + '">к' + n + '</option>').join('') +
-    '</select></label>' + btn('dice-sample', 'Сделать 1 200 пробных бросков', 'secondary', 'dice') +
-    '<div class="dice-sample" role="status"></div></div></details>';
-  const updates = '<section aria-label="Обновление приложения"><div class="actions">' +
-    btn('app-update', 'Обновить приложение', 'secondary') + '</div><p class="hint" id="update-status" role="status"></p></section>';
-  dialogBody('Настройки', updates + '<form id="settings-form" class="fields">' + key +
-    field('gmModel', 'Модель ведущего', {required: true, max: 140, value: s.gmModel}) +
-    field('memoryModel', 'Модель памяти', {required: true, max: 140, value: s.memoryModel}) +
-    '<label class="field"><span>Визуальная тема</span><select name="theme">' + themes + '</select></label><div class="actions">' +
-    btn('edit-theme', 'Редактировать тему', 'secondary', 'edit') +
-    btn('edit-behavior', 'Настройка поведения моделей', 'secondary', 'gm') + '</div>' + memory + dice + '<div class="setting-grid">' + field('contextBudget', 'Бюджет контекста', {
-
-
-    type: 'number',
-
-
-    min: 3000,
-
-
-    high: 32000,
-
-
-    value: s.contextBudget,
-
-
-    required: true,
-
-
-    hint: 'Оценка входных токенов.'
-
-
-  }) + field('quotaFloor', 'Резерв квоты', {
-
-
-    type: 'number',
-
-
-    min: 0,
-
-
-    high: 1000000000,
-
-
-    value: s.quotaFloor,
-
-
-    required: true,
-
-
-    hint: 'Ниже порога сводки откладываются.'
-
-
-  }) + '</div><p class="error" role="alert"></p><div class="actions end">' + submit('Сохранить', 'check') + '</div></form>');
+function showSettings(openSection) {
+  if (!state.settings) return;
+  dialogBody('Настройки', settingsPanel(state.settings, openSection));
+  dialog.querySelector('#settings-form').addEventListener('invalid', event => {
+    if (event.target === event.currentTarget.querySelector(':invalid')) event.target.closest('details').open = true;
+  }, true);
   const status = dialog.querySelector('#update-status');
-  api('/api/update').then(info => { if (!status.textContent) status.textContent = 'Установлена версия ' + info.version; })
+  api('/api/update').then(info => { if (!status.textContent) status.textContent = 'Версия ' + info.version; })
     .catch(error => { if (!status.textContent) showUpdateError(status, error); });
 }
 function showNote(kind, id) {
@@ -305,7 +237,7 @@ function render() {
 
 
 
-  document.title = (c && state.page === 'campaign' ? c.title : state.page === 'archive' ? 'Архив кампаний' : 'Новая кампания') + ' · Сектор';
+  document.title = (c && state.page === 'campaign' ? c.title : state.page === 'archive' ? 'Архив кампаний' : 'Новая кампания') + ' · Alto';
 }
 async function route() {
 
@@ -736,7 +668,7 @@ document.addEventListener('click', async event => {
   if (a === 'settings') {
 
 
-    showSettings();
+    showSettings(v);
 
 
     return
@@ -845,7 +777,7 @@ document.addEventListener('click', async event => {
     if (!state.settings.configured) {
 
 
-      showSettings();
+      showSettings('models');
 
 
       return
@@ -1230,7 +1162,10 @@ document.addEventListener('submit', async event => {
   }
 });
 dialog.addEventListener('change', event => {
-  if (event.target.name === 'theme') applyTheme(event.target.value);
+  if (event.target.name === 'theme') {
+    applyTheme(event.target.value);
+    dialog.querySelector('#settings-appearance summary small').textContent = event.target.selectedOptions[0].textContent;
+  }
 });
 dialog.addEventListener('close', () => applyTheme(state.settings?.theme || 'field'));
 window.addEventListener('hashchange', route); void route();

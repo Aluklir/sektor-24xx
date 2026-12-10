@@ -107,7 +107,7 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
         if (method === 'GET' && !operation) return json(res, game.get(id));
         if (method === 'GET' && operation === 'export') {
           const exported = game.export(id);
-          res.setHeader('Content-Disposition', 'attachment; filename="sektor-' + id + '.json"');
+          res.setHeader('Content-Disposition', 'attachment; filename="alto-' + id + '.json"');
           return json(res, exported);
         }
         if (method === 'POST' && operation === 'commands') return json(res, await game.command(id, await readBody(req)));
@@ -145,7 +145,7 @@ function serve() {
     if (process.connected) process.disconnect();
   });
   server.listen(port, '127.0.0.1', () => {
-    console.log('Сектор · 24XX · версия ' + metadata.version + '\nОткройте в браузере телефона: http://127.0.0.1:' + port + '\nОстановка: Ctrl+C');
+    console.log('Alto · версия ' + metadata.version + '\nОткройте в браузере телефона: http://127.0.0.1:' + port + '\nОстановка: Ctrl+C');
     process.send('ready');
   });
   const stop = () => { if (server.listening) server.close(); if (process.connected) process.disconnect(); };
