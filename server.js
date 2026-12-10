@@ -157,5 +157,5 @@ function serve() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   if (process.env.SECTOR_WORKER === '1' && process.send) serve();
-  else launch(project);
+  else launch(project, { fromCheckout: process.argv.includes('--from-checkout') });
 }

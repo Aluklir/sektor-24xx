@@ -70,8 +70,8 @@ test('update installs one immutable snapshot, preserves saves, retries a broken 
   const port = probe.address().port;
   await new Promise(resolve => probe.close(resolve));
   const url = 'http://127.0.0.1:' + port;
-  function start() {
-    child = spawn(process.execPath, ['--import', pathToFileURL(preload).href, 'server.js'], {
+  function start(...args) {
+    child = spawn(process.execPath, ['--import', pathToFileURL(preload).href, 'server.js', ...args], {
       cwd: install, stdio: 'ignore',
       env: {...process.env, PORT:String(port), SECTOR_DATA_DIR:join(install, 'data'), ROUTMY_API_KEY:'',
         TEST_FIXTURE:fixture, TEST_ORIGIN:origin}
@@ -115,4 +115,16 @@ test('update installs one immutable snapshot, preserves saves, retries a broken 
   start();
   await until(async () => (await info())?.revision === second);
   assert.ok((await (await request('/api/settings')).json()).configured);
+
+  // A git pull updates the checkout even when the launcher still points to an older download.
+  await stop();
+  await until(async () => !(await info()));
+  await writeFile(join(install, 'package.json'), JSON.stringify({...config, version:'3.0.0'}));
+  start('--from-checkout');
+  await until(async () => (await info())?.version === '3.0.0');
+  assert.equal((await (await request('/api/campaigns/' + campaign.id)).json()).title, campaign.title);
+  await stop();
+  await until(async () => !(await info()));
+  start();
+  await until(async () => (await info())?.version === '3.0.0');
 });

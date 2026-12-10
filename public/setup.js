@@ -6,6 +6,7 @@ export function header() {
 
   return '<div class="top-inner"><button class="brand" type="button" data-action="archive" aria-label="Сектор. Архив кампаний"><span class="brand-mark" aria-hidden="true"><i></i></span><span class="brand-name">СЕКТОР</span><span class="brand-code">24XX</span></button><div class="header-tools">'
 
+    + btn('app-update', 'Обновить', 'secondary')
 
     + btn('archive', 'Архив', 'header-button', 'archive').replace('Архив</button>', '<span class="header-label">Архив</span></button>').replace('data-action="archive"', 'aria-label="Архив" data-action="archive"')
 

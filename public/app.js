@@ -102,7 +102,7 @@ function showSettings() {
     '<div class="dice-sample" role="status"></div></div></details>';
   const updates = '<section aria-label="Обновление приложения"><div class="actions">' +
     btn('app-update', 'Обновить приложение', 'secondary') + '</div><p class="hint" id="update-status" role="status"></p></section>';
-  dialogBody('Настройки', '<form id="settings-form" class="fields">' + key +
+  dialogBody('Настройки', updates + '<form id="settings-form" class="fields">' + key +
     field('gmModel', 'Модель ведущего', {required: true, max: 140, value: s.gmModel}) +
     field('memoryModel', 'Модель памяти', {required: true, max: 140, value: s.memoryModel}) +
     '<label class="field"><span>Визуальная тема</span><select name="theme">' + themes + '</select></label><div class="actions">' +
@@ -149,7 +149,7 @@ function showSettings() {
     hint: 'Ниже порога сводки откладываются.'
 
 
-  }) + '</div><p class="error" role="alert"></p><div class="actions end">' + submit('Сохранить', 'check') + '</div></form>' + updates);
+  }) + '</div><p class="error" role="alert"></p><div class="actions end">' + submit('Сохранить', 'check') + '</div></form>');
   const status = dialog.querySelector('#update-status');
   api('/api/update').then(info => { if (!status.textContent) status.textContent = 'Установлена версия ' + info.version; }).catch(() => {});
 }
@@ -643,14 +643,21 @@ document.addEventListener('click', async event => {
     return;
   }
   if (a === 'app-update') {
+    if (state.busy) {
+      notify('Дождитесь завершения хода перед обновлением.');
+      return;
+    }
+    if (!target.closest('dialog')) {
+      dialogBody('Обновление приложения', '<p id="update-status" role="status"></p>');
+    }
     const status = dialog.querySelector('#update-status');
     const form = dialog.querySelector('#settings-form');
-    if (form.dataset.edited) {
+    if (form?.dataset.edited) {
       status.textContent = 'Сохраните изменения настроек перед обновлением.';
       return;
     }
     target.disabled = true;
-    form.inert = true;
+    if (form) form.inert = true;
     status.textContent = 'Проверяем обновления на GitHub…';
     try {
       const result = await api('/api/update', {method: 'POST', body: '{}'});
@@ -674,7 +681,7 @@ document.addEventListener('click', async event => {
       status.textContent = error.message;
     } finally {
       target.disabled = false;
-      form.inert = false;
+      if (form) form.inert = false;
     }
     return;
   }

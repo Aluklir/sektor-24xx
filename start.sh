@@ -9,4 +9,4 @@ if ! node -e "require('node:sqlite')" >/dev/null 2>&1; then
   echo 'Нужен Node.js со встроенным node:sqlite. Обновите пакет nodejs-lts в Termux.' >&2
   exit 1
 fi
-exec node server.js
+exec node server.js "$@"
