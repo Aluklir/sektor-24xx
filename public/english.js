@@ -1,5 +1,14 @@
 // English equivalents of built-in interface strings.
 export const english = {
+  "Доступ разработчика": "Developer access",
+  "Личный ключ": "Personal key",
+  "Открыть": "Open",
+  "Отладка": "Debug",
+  "Тестовая кампания с готовым героем": "Test campaign with a ready-to-play character",
+  "Закрыть доступ": "Lock developer mode",
+  "Доступ закрыт.": "Access denied.",
+  "Вставить тестовый текст": "Insert sample text",
+  "Осматриваю платформу и сверяю номер вагона с записью в журнале.": "I inspect the platform and check the carriage number against the log.",
   "Внешность": "Physical appearance",
   "Например, короткие седые волосы и шрам над бровью": "For example, short gray hair and a scar above one eyebrow",
   "Биография героя": "Character background",

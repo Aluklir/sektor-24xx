@@ -319,6 +319,13 @@ async function route() {
     render();
 
 
+    if (section === 'workbench') {
+      if (settings.developer) showSettings('developer');
+      else dialogBody(t('Доступ разработчика'), '<form class="fields" id="developer-unlock">' +
+        field('developerKey', t('Личный ключ'), {type:'password',required:true,autocomplete:'off'}) +
+        '<p class="error" role="alert"></p>' + submit(t('Открыть')) + '</form>');
+    }
+
     if (state.page === 'campaign' && state.view === 'chat' && state.c?.status !== 'draft') scrollToEntry(); else window.scrollTo(0, 0)
 
 
@@ -573,6 +580,31 @@ document.addEventListener('click', async event => {
 
 
   const a = target.dataset.action, v = target.dataset.value || '';
+  if (a === 'developer-open' || a === 'developer-lock') {
+    if (!state.settings?.developer || state.busy) return;
+    target.disabled = true;
+    try {
+      if (a === 'developer-lock') {
+        await api('/api/developer/lock',{method:'POST',body:'{}'});
+        dialog.close();
+        go('archive');
+      } else {
+        const {id,sample} = await api('/api/developer/open',{method:'POST',body:JSON.stringify({system:v})});
+        if (!localGet('action.' + id,'')) localSet('action.' + id,sample);
+        dialog.close();
+        go('campaign/' + id + '/chat');
+      }
+    } catch (error) { dialogError(error.message); }
+    finally { target.disabled = false; }
+    return;
+  }
+  if (a === 'developer-fill' && state.settings?.developer && state.c?.debugFixture) {
+    const input = target.form.elements.text;
+    input.setRangeText(t('Осматриваю платформу и сверяю номер вагона с записью в журнале.'),input.selectionStart,input.selectionEnd,'end');
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.focus();
+    return;
+  }
 
 
 
@@ -983,6 +1015,12 @@ document.addEventListener('submit', async event => {
   try {
 
 
+    if (f.id === 'developer-unlock') {
+      await api('/api/developer/unlock',{method:'POST',body:JSON.stringify({key:val('developerKey')})});
+      dialog.close();
+      await route();
+      return;
+    }
     if (f.id === 'settings-form') {
 
 

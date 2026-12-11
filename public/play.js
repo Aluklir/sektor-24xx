@@ -141,7 +141,7 @@ function chatControls(c, state) {
 
 
 
-  return '<form class="replybox" id="act-form"><label class="field"><span>' + t('Ваше действие') + '</span><textarea name="text" maxlength="3500" rows="2" required placeholder="' + t('Что делает персонаж?') + '">' + e(localGet('action.' + c.id, '')) + '</textarea></label><div class="actions">' + submit(t('Отправить'), 'send') + '</div></form>';
+  return '<form class="replybox" id="act-form"><label class="field"><span>' + t('Ваше действие') + '</span><textarea name="text" maxlength="3500" rows="2" required placeholder="' + t('Что делает персонаж?') + '">' + e(localGet('action.' + c.id, '')) + '</textarea></label><div class="actions">' + (c.debugFixture && state.settings?.developer ? btn('developer-fill',t('Вставить тестовый текст'),'text-btn') : '') + submit(t('Отправить'), 'send') + '</div></form>';
 }
 export const chatPageSize = 45;
 

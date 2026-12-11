@@ -33,6 +33,9 @@ export function settingsPanel(s, openSection) {
     '<label class="settings-language"><span>' + icon('world') + t('Язык / Language') + '</span><select name="language">' +
     '<option lang="ru" value="ru"' + (s.language !== 'en' ? ' selected' : '') + '>Русский</option>' +
     '<option lang="en" value="en"' + (s.language === 'en' ? ' selected' : '') + '>English</option></select></label>' +
+    (s.developer ? group('developer','edit',t('Отладка'),t('Тестовая кампания с готовым героем'),
+      btn('developer-open','Impulse','secondary','','impulse') + btn('developer-open','24XX','secondary','','24xx') +
+      btn('developer-lock',t('Закрыть доступ'),'text-btn'),openSection === 'developer') : '') +
     group('models', 'gm', t('Подключение и модели'), 'rout.my · ' + (s.configured ? t('ключ подключён') : t('нужен ключ')), models, openSection === 'models') +
     group('appearance', 'edit', t('Оформление'), t(THEMES[s.theme]), appearance) +
     group('backup','folder',t('Резервные копии'),t('Все кампании на устройстве'),

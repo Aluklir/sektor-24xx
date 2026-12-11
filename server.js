@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {backup, restore} from './lib/backup.js';
+import {developerAccess, developerWorkspace} from './lib/developer.js';
 import { Game } from './lib/game.js';
 import { Store } from './lib/store.js';
 import { createAI } from './lib/ai.js';
@@ -40,11 +41,12 @@ function json(res, data, status = 200) {
   res.end(JSON.stringify(data));
 }
 
-export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project, 'data'), env = process.env, ai, makeAI = createAI, restart, update = prepareUpdate } = {}) {
+export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project, 'data'), env = process.env, ai, makeAI = createAI, restart, update = prepareUpdate, access = developerAccess() } = {}) {
   const settings = makeSettings(resolve(dataDir), env);
   const store = new Store(join(resolve(dataDir), 'campaigns.sqlite'));
   const game = new Game(store, ai || makeAI({ getSettings: settings.get }), { getLanguage: () => settings.get().language });
   let updating = false;
+  let workspace;
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -58,6 +60,24 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
       const url = new URL(req.url, 'http://' + host);
       const path = decodeURIComponent(url.pathname);
       const method = req.method;
+      const developer = access.authorized(req.headers.cookie);
+      if (path === '/api/developer/unlock' && method === 'POST') {
+        const {key} = await readBody(req);
+        res.setHeader('Set-Cookie', access.unlock(key));
+        return json(res,{ok:true});
+      }
+      if (path.startsWith('/api/developer/') && !developer) throw new InputError('Команда отсутствует.',404);
+      if (path === '/api/developer/lock' && method === 'POST') {
+        await readBody(req);
+        access.lock(req.headers.cookie);
+        res.setHeader('Set-Cookie','sector_dev=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/api');
+        return json(res,{ok:true});
+      }
+      if (path === '/api/developer/open' && method === 'POST') {
+        const {system} = await readBody(req);
+        workspace ??= developerWorkspace();
+        return json(res,await workspace.open(system));
+      }
       if (path === '/api/update' && method === 'GET') {
         return json(res, { version: metadata.version, revision: env.SECTOR_REVISION || '', failedRevision: env.SECTOR_FAILED_REVISION || '' });
       }
@@ -86,28 +106,29 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
       }
       if (path === '/api/backup' && method === 'POST') return json(res, restore(store, await readBody(req, 128 * 1024 * 1024)));
       if (path === '/api/settings') {
-        if (method === 'GET') return json(res, settings.publicView());
-        if (method === 'PATCH') return json(res, settings.update(await readBody(req)));
+        if (method === 'GET') return json(res, {...settings.publicView(), ...(developer && {developer:true})});
+        if (method === 'PATCH') return json(res, {...settings.update(await readBody(req)), ...(developer && {developer:true})});
       }
       if (path === '/api/campaigns') {
-        if (method === 'GET') return json(res, game.list());
+        if (method === 'GET') return json(res, [...(developer && workspace ? workspace.game.list() : []), ...game.list()]);
         if (method === 'POST') return json(res, game.create(await readBody(req)), 201);
       }
       const match = /^\/api\/campaigns\/([a-zA-Z0-9_-]+)(?:\/(commands|export))?$/.exec(path);
       if (match) {
         const [, id, operation] = match;
+        const currentGame = developer && workspace?.game.list().some(c => c.id === id) ? workspace.game : game;
         if (method === 'DELETE' && !operation) {
           const { revision } = await readBody(req);
-          game.remove(id, revision);
+          currentGame.remove(id, revision);
           return json(res, {deleted: true});
         }
-        if (method === 'GET' && !operation) return json(res, game.get(id));
+        if (method === 'GET' && !operation) return json(res, {...currentGame.get(id), ...(currentGame !== game && {debugFixture:true})});
         if (method === 'GET' && operation === 'export') {
-          const exported = game.export(id);
+          const exported = currentGame.export(id);
           res.setHeader('Content-Disposition', 'attachment; filename="sector-' + id + '.json"');
           return json(res, exported);
         }
-        if (method === 'POST' && operation === 'commands') return json(res, await game.command(id, await readBody(req)));
+        if (method === 'POST' && operation === 'commands') return json(res, {...await currentGame.command(id, await readBody(req)), ...(currentGame !== game && {debugFixture:true})});
       }
       if (path.startsWith('/api/')) throw new InputError('Команда отсутствует.', 404);
       if (!['GET', 'HEAD'].includes(method)) throw new InputError('Метод не поддерживается.', 405);
@@ -125,7 +146,7 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
       if (safeStatus === 500) console.error('Ошибка сервера:', error.name, error.code || '', error.message);
     }
   });
-  server.on('close', () => store.close());
+  server.on('close', () => { workspace?.close(); store.close(); });
   server.headersTimeout = 20000;
   return { server, store, game, settings };
 }
