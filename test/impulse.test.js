@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Store} from '../lib/store.js';
+import {Game} from '../lib/game.js';
+import {backup, restore} from '../lib/backup.js';
+import {beginImpulse, impulseEffects, impulseOutcome} from '../lib/impulse.js';
+import {turnContext} from '../lib/context.js';
+import {impulseSheet, impulseWizard} from '../public/impulse.js';
+
+test('Impulse biography, retry, NPC continuity, hidden state, advancement and undo', async t => {
+  const store = new Store(':memory:');
+  t.after(() => store.close());
+  let rolls = 0, resolution = 0;
+  const ai = {async turn(c, mode) {
+    const pack = turnContext(c, mode);
+    assert.match(pack.messages[0].content, /Impulse/);
+    assert.doesNotMatch(pack.messages[0].content, /d12/);
+    const replies = {
+      profile:{kind:'profile',stats:{body:4,agility:3,mind:6},talents:['Telepathy'],explanation:'A trained medic.'},
+      opening:{kind:'scene',text:'You hear a signal.',impulse:{resources:[{name:'Psi',max:6,recovery:'Meditate'}],
+        abilities:[{resource:'Psi',name:'Listen',cost:2}],equipment:[{name:'Vest',armor:2,coverage:'chest'}]}},
+      action:{kind:'risk',text:'Danger',risk:{stakes:'Detection',severe:true,safeguard:'A familiar voice'}},
+      resolution:{kind:'scene',text:'A friend hears you.',impulse:{uses:[{resource:'Psi',name:'Listen'}],hit:{base:4,armor:'Vest'},
+        opponents:[{name:'Watcher',max:8,damage:2,condition:'limps'}],rescued:true,growth:{stat:'mind',reason:'Training'},
+        goal:'Locate the scout'}}
+    };
+    if (mode === 'resolution' && !resolution++) throw new Error('offline');
+    return {reply:replies[mode]};
+  }};
+  const game = new Game(store,ai,{drawImpulse:() => {rolls++; return 'criticalFailure';}});
+  let c = game.create({system:'impulse',difficulty:'medium',world:'Orbital',goal:'Find the scout'});
+  const cmd = async (type,data={}) => c = await game.command(c.id,{type,revision:c.rev,...data});
+  await cmd('profile',{draft:{name:'Ada',origin:'Station medic'}});
+  assert.match(impulseWizard(c,false),/impulse-start/);
+  await cmd('start',{draft:{stats:{body:5,agility:3,mind:6}}});
+  assert.equal(c.hero.hp,13);
+  await assert.rejects(cmd('act',{text:'Listen for the scout'}),/offline/);
+  c = game.get(c.id);
+  assert.equal(c.pending.stage,'resolution');
+  assert.equal(c.hero.resources[0].value,6);
+  await cmd('retry');
+  assert.equal(rolls,1);
+  assert.equal(c.hero.resources[0].value,4);
+  assert.equal(c.hero.hp,11);
+  assert.equal(c.hero.stats.mind,7);
+  assert.equal(c.messages.at(-1).critical,'criticalFailure');
+  assert.equal(store.read(c.id).director.opponents[0].hp,6);
+  assert.equal(store.read(c.id).director.chances,1);
+  assert.ok(!JSON.stringify(c).includes('familiar voice'));
+  assert.ok(!c.director);
+  assert.match(impulseSheet(c),/Psi/);
+  await cmd('undoAction');
+  assert.equal(c.hero.resources[0].value,6);
+  assert.equal(c.hero.hp,13);
+  assert.equal(c.hero.stats.mind,6);
+  assert.equal(store.read(c.id).director.opponents.length,0);
+});
+
+test('realism tracks story time, coverage, injuries and recovery', () => {
+  const c = {draft:{stats:{body:4,agility:4,mind:4}}, draftId:'a',difficulty:'realism',finishedTasks:[]};
+  beginImpulse(c);
+  const apply = data => impulseEffects(c,data,{});
+  apply({equipment:[{name:'Vest',armor:2,coverage:'torso'}],hit:{base:4,armor:'Vest'},hours:12,injuries:['Hurt shoulder']});
+  assert.equal(c.hero.hp,9);
+  assert.equal(c.hero.hoursAwake,12);
+  apply({safeNight:true,hours:8});
+  assert.equal(c.hero.hp,9);
+  assert.equal(c.hero.hoursAwake,0);
+  apply({safeNight:true,treated:true});
+  assert.equal(c.hero.hp,10);
+  apply({safeNight:true,meal:true,healed:['Hurt shoulder']});
+  assert.equal(c.hero.hp,12);
+  assert.equal(c.hero.hoursHungry,0);
+});
+
+test('the Impulse percentile has exactly five outcomes at each extreme', () => {
+  const outcomes = Array.from({length:100},(_,i)=>impulseOutcome(i));
+  assert.equal(outcomes.filter(x=>x==='criticalFailure').length,5);
+  assert.equal(outcomes.filter(x=>x==='criticalSuccess').length,5);
+});
+
+test('archive and legacy backups restore drafts, preserve newer saves and skip repeated imports', t => {
+  const a = new Store(':memory:'), b = new Store(':memory:');
+  t.after(()=>{a.close();b.close();});
+  const game = new Game(a,{});
+  const c = game.create({world:'A',goal:'B'});
+  const original = game.export(c.id);
+  delete original.campaign.system;
+  assert.equal(restore(b, original).added,1);
+  assert.equal(restore(b, original).skipped,1);
+  const older = backup(b);
+  const current = b.read(c.id);
+  current.title = 'New title';
+  b.save(current);
+  assert.equal(restore(b, older).added,1);
+  assert.equal(restore(b, older).skipped,1);
+  assert.equal(b.read(c.id).title,'New title');
+  assert.equal(b.list().length,2);
+  assert.throws(()=>restore(b,{...older,campaigns:[older.campaigns[0],{}]}));
+  assert.equal(b.list().length,2);
+});
+

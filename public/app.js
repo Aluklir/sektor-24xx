@@ -1,5 +1,6 @@
+import {impulseWizard} from './impulse.js';
 import {setLanguage, t} from './i18n.js';
-import {difficultyHints, skillBudget} from './campaign-options.js';
+import {difficultyHints, impulseHints, powers, skillBudget} from './campaign-options.js';
 import {settingsPanel} from './settings-panel.js';
 import {applyTheme} from './theme.js';
 import {beginThrow, finishThrow, clearThrow} from './dice.js';
@@ -185,7 +186,7 @@ function render() {
     if (c.status === 'draft') {
 
 
-      main.innerHTML = wizard(c, state.settings, state.step, state.busy ? state.busyLabel : '');
+      main.innerHTML = c.system === 'impulse' ? crumbs(c.title) + cover(c.title,'Impulse',true) + impulseWizard(c,state.busy && state.busyLabel) + footer() : wizard(c, state.settings, state.step, state.busy ? state.busyLabel : '');
 
 
       updatePoints()
@@ -920,7 +921,12 @@ document.addEventListener('input', event => {
 
   if (f?.id === 'world-form') {
     localSet('world-draft', Object.fromEntries(new FormData(f)));
-    if (event.target.name === 'difficulty') f.querySelector('#difficulty-hint').textContent = t(difficultyHints[event.target.value]);
+    const impulse = f.elements.system.value === 'impulse';
+    f.querySelector('#difficulty-hint').textContent = t((impulse ? impulseHints : difficultyHints)[f.elements.difficulty.value]);
+    if (event.target.name === 'system') for (const option of f.elements.power.options) {
+      const p = powers[option.value];
+      option.textContent = t(p.name) + (impulse ? '' : ' · ' + p.points + t(' очк.'));
+    }
   }
 
 
@@ -1039,6 +1045,14 @@ document.addEventListener('submit', async event => {
 
 
 
+    if (f.id === 'impulse-bio') {
+      await send('profile', {draft:{name:val('name'),origin:val('origin')}});
+      return;
+    }
+    if (f.id === 'impulse-start') {
+      await send('start', {draft:{stats:Object.fromEntries(['body','agility','mind'].map(k => [k, Number(val(k))]))}});
+      return;
+    }
     if (f.id === 'wizard-form') {
 
 
@@ -1157,6 +1171,19 @@ document.addEventListener('submit', async event => {
 
 
   }
+});
+dialog.addEventListener('change', async event => {
+  if (event.target.id !== 'restore-backup') return;
+  const input = event.target, file = input.files[0];
+  if (!file) return;
+  const status = dialog.querySelector('#restore-status');
+  input.disabled = true;
+  try {
+    const result = await api('/api/backup', {method:'POST', body:await file.text()});
+    status.textContent = t('Добавлено кампаний') + ': ' + result.added + '. ' + t('Пропущено копий') + ': ' + result.skipped;
+    if (state.page === 'archive') { state.items = await api('/api/campaigns'); render(); }
+  } catch (error) { status.textContent = error.message; }
+  finally { input.disabled = false; input.value = ''; }
 });
 dialog.addEventListener('change', event => {
   if (event.target.name === 'theme') {

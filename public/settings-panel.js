@@ -35,6 +35,11 @@ export function settingsPanel(s, openSection) {
     '<option lang="en" value="en"' + (s.language === 'en' ? ' selected' : '') + '>English</option></select></label>' +
     group('models', 'gm', t('Подключение и модели'), 'rout.my · ' + (s.configured ? t('ключ подключён') : t('нужен ключ')), models, openSection === 'models') +
     group('appearance', 'edit', t('Оформление'), t(THEMES[s.theme]), appearance) +
+    group('backup','folder',t('Резервные копии'),t('Все кампании на устройстве'),
+      '<a href="/api/backup" download class="secondary">' + t('Скачать резервную копию') + '</a><label class="field"><span>' +
+      t('Восстановить из файла') + '</span><input id="restore-backup" type="file" accept=".json,application/json"></label><p class="hint">' +
+      t('Подойдёт копия архива или экспорт кампании. Отличающиеся версии сохраняются отдельно.') +
+      '</p><p role="status" id="restore-status"></p>') +
     group('memory', 'book', t('Память кампании'), t('История, сводки и квота'), memory) +
     '</div><div class="settings-save"><p class="error" role="alert"></p>' + submit(t('Сохранить'), 'check') + '</div></form>';
 }

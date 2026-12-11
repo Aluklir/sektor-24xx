@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {backup, restore} from './lib/backup.js';
 import { Game } from './lib/game.js';
 import { Store } from './lib/store.js';
 import { createAI } from './lib/ai.js';
@@ -18,13 +19,13 @@ const types = {
   '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8'
 };
 
-async function readBody(req) {
+async function readBody(req, limit = 128 * 1024) {
   if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw new InputError('Нужен JSON.', 415);
   let length = 0;
   const chunks = [];
   for await (const chunk of req) {
     length += chunk.length;
-    if (length > 128 * 1024) throw new InputError('Слишком большой запрос.', 413);
+    if (length > limit) throw new InputError('Слишком большой запрос.', 413);
     chunks.push(chunk);
   }
   let result;
@@ -79,6 +80,11 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
         }
         return json(res, { ...result, version: metadata.version });
       }
+      if (path === '/api/backup' && method === 'GET') {
+        res.setHeader('Content-Disposition', 'attachment; filename="sector-backup-' + new Date().toISOString().slice(0,10) + '.json"');
+        return json(res, backup(store));
+      }
+      if (path === '/api/backup' && method === 'POST') return json(res, restore(store, await readBody(req, 128 * 1024 * 1024)));
       if (path === '/api/settings') {
         if (method === 'GET') return json(res, settings.publicView());
         if (method === 'PATCH') return json(res, settings.update(await readBody(req)));

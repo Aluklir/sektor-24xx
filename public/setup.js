@@ -1,5 +1,5 @@
 import {errorText, t} from './i18n.js';
-import {powers, difficulties, difficultyHints, skillBudget} from './campaign-options.js';
+import {powers, difficulties, difficultyHints, impulseHints, skillBudget} from './campaign-options.js';
 import {e, icon, btn, field, submit, heading, localGet, message, prettyTime, stages, facts} from './ui.js';
 
 export function header() {
@@ -57,7 +57,8 @@ export function worldPage(settings) {
   const d = localGet('world-draft', {});
 
 
-  return cover(t('Новая кампания'), t('Система · 24XX')) + steps(0)
+  const impulse = d.system === 'impulse';
+  return cover(t('Новая кампания')) + steps(0)
 
 
     + '<div class="layout"><section class="panel">'
@@ -99,9 +100,10 @@ export function worldPage(settings) {
     + field('goal', t('Общая цель'), {required: true, max: 1600, value: d.goal, placeholder: t('Чего хочет добиться герой?')})
 
 
+    + selectField('system', t('Игровая система'), {'24xx':'24XX', impulse:'Impulse'}, d.system || '24xx')
     + '<div class="setting-grid">' + selectField('difficulty', t('Сложность'), difficulties, d.difficulty || 'medium')
-    + selectField('power', t('Сила героя'), Object.fromEntries(Object.entries(powers).map(([id, p]) => [id, t(p.name) + ' · ' + p.points + t(' очк.')])), d.power || 'novice') + '</div>'
-    + '<p class="hint" id="difficulty-hint" aria-live="polite">' + e(t(difficultyHints[d.difficulty] || difficultyHints.medium)) + '</p>'
+    + selectField('power', t('Сила героя'), Object.fromEntries(Object.entries(powers).map(([id, p]) => [id, impulse ? t(p.name) : t(p.name) + ' · ' + p.points + t(' очк.')])), d.power || 'novice') + '</div>'
+    + '<p class="hint" id="difficulty-hint" aria-live="polite">' + e(t((impulse ? impulseHints : difficultyHints)[d.difficulty || 'medium'])) + '</p>'
     + '<details class="options"'
 
 

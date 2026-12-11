@@ -1,3 +1,4 @@
+import {impulseSheet} from './impulse.js';
 import {errorText, t} from './i18n.js';
 import {powers, difficulties} from './campaign-options.js';
 import {encounterStrip, survivalCard} from './encounter.js';
@@ -25,7 +26,7 @@ function entry(m, c) {
 
 
 
-  return '<article class="message ' + e(m.role) + '" id="turn-' + e(m.id) + '"><div class="speaker">' + (m.role === 'gm' ? icon('gm') : m.roll ? icon('dice') : '') + e(name) + '</div><div class="paragraph md">' + renderMarkdown(m.text) + '</div>' + (m.roll ? rolls(m.roll) : '') + '</article>'
+  return '<article class="message ' + e(m.role) + '" id="turn-' + e(m.id) + '"><div class="speaker">' + (m.role === 'gm' ? icon('gm') : m.roll ? icon('dice') : '') + e(name) + '</div><div class="paragraph md">' + renderMarkdown(m.text) + '</div>' + (m.changes?.length ? '<p class="small muted">' + e(m.changes.join(' · ')) + '</p>' : '') + (m.critical ? tag(t(m.critical === 'criticalSuccess' ? 'Критический успех' : 'Критический провал')) : '') + (m.roll ? rolls(m.roll) : '') + '</article>'
 }
 function riskControls(p) {
 
@@ -260,6 +261,7 @@ function healthCard(c) {
 }
 
 export function sheet(c) {
+  if (c.system === 'impulse' && c.hero) return impulseSheet(c);
 
 
 
