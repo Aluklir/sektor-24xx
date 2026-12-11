@@ -1,3 +1,4 @@
+import {errorText, t} from './i18n.js';
 import {powers, difficulties} from './campaign-options.js';
 import {encounterStrip, survivalCard} from './encounter.js';
 import {e, icon, btn, submit, heading, stages, facts, localGet} from './ui.js';
@@ -8,7 +9,7 @@ function rolls(roll) {
 
 
 
-  return '<div class="dice" aria-label="Результаты броска">'
+  return '<div class="dice" aria-label="' + t('Результаты броска') + '">'
 
 
     + (roll?.dice || []).map(d => '<div class="die-wrap" title="' + e(d.label) + '"><span class="die ' + (d.value === roll.best ? 'best' : '') + '">' + e(d.value) + '</span><small>' + e(d.label) + ' · d' + e(d.sides) + '</small></div>').join('')
@@ -20,7 +21,7 @@ function entry(m, c) {
 
 
 
-  let name = m.role === 'player' ? ([c.hero, ...(c.previousHeroes || [])].find(h => h?.id === m.heroId)?.name || 'Игрок') : m.role === 'gm' ? 'Ведущий' : 'Журнал';
+  let name = m.role === 'player' ? ([c.hero, ...(c.previousHeroes || [])].find(h => h?.id === m.heroId)?.name || t('Игрок')) : m.role === 'gm' ? t('Ведущий') : t('Журнал');
 
 
 
@@ -34,7 +35,7 @@ function riskControls(p) {
 
 
 
-  return '<div class="replybox risk"><div class="speaker">' + icon('dice') + 'Ставка</div><div class="paragraph md">'
+  return '<div class="replybox risk"><div class="speaker">' + icon('dice') + t('Ставка') + '</div><div class="paragraph md">'
     + renderMarkdown(r.stakes)
 
 
@@ -47,7 +48,7 @@ function riskControls(p) {
 
 
 
-    + (r.lethal ? tag('Ставка — жизнь', 'danger') : '')
+    + (r.lethal ? tag(t('Ставка — жизнь'), 'danger') : '')
 
 
 
@@ -55,11 +56,11 @@ function riskControls(p) {
 
 
 
-    + btn('cancelRisk', 'Изменить план', 'secondary', 'edit')
+    + btn('cancelRisk', t('Изменить план'), 'secondary', 'edit')
 
 
 
-    + btn('roll', 'Бросить кости', 'primary', 'dice')
+    + btn('roll', t('Бросить кости'), 'primary', 'dice')
 
 
 
@@ -73,17 +74,17 @@ function chatControls(c, state) {
 
 
 
-  if (state.busy) return '<div class="replybox"><div class="waiting"><i class="spinner"></i>' + e(state.busyLabel || 'Сохраняем ход…') + '</div></div>';
+  if (state.busy) return '<div class="replybox"><div class="waiting"><i class="spinner"></i>' + e(state.busyLabel || t('Сохраняем ход…')) + '</div></div>';
 
 
 
 
-  if (c.status === 'dead') return '<div class="replybox"><h3>Герой погиб</h3><div class="actions">' + btn('end-confirm', 'Завершить кампанию', 'secondary') + btn('successor', 'Создать преемника', 'primary', 'plus') + '</div></div>';
+  if (c.status === 'dead') return '<div class="replybox"><h3>' + t('Герой погиб') + '</h3><div class="actions">' + btn('end-confirm', t('Завершить кампанию'), 'secondary') + btn('successor', t('Создать преемника'), 'primary', 'plus') + '</div></div>';
 
 
 
 
-  if (c.status === 'ended') return '<div class="replybox"><h3>Кампания завершена</h3></div>';
+  if (c.status === 'ended') return '<div class="replybox"><h3>' + t('Кампания завершена') + '</h3></div>';
 
 
 
@@ -97,15 +98,15 @@ function chatControls(c, state) {
 
 
 
-    + 'Защита</div><h3>Принять удар или сломать предмет?</h3><p class="small muted">Сломанный предмет превратит попадание в кратковременную помеху.</p><div class="guard-actions gutter-top">'
+    + t('Защита') + '</div><h3>' + t('Принять удар или сломать предмет?') + '</h3><p class="small muted">' + t('Сломанный предмет превратит попадание в кратковременную помеху.') + '</p><div class="guard-actions gutter-top">'
 
 
 
-    + (c.hero?.gear || []).filter(i => i.protect && !i.broken).map(i => btn('defend', 'Сломать — ' + i.name, 'secondary', 'shield', i.name)).join('')
+    + (c.hero?.gear || []).filter(i => i.protect && !i.broken).map(i => btn('defend', t('Сломать — ') + i.name, 'secondary', 'shield', i.name)).join('')
 
 
 
-    + btn('defend', 'Принять последствие', 'secondary', 'arrow')
+    + btn('defend', t('Принять последствие'), 'secondary', 'arrow')
 
 
 
@@ -114,11 +115,11 @@ function chatControls(c, state) {
 
 
 
-  if (p) return '<div class="replybox"><h3>Ответ не завершён</h3><p class="small paragraph muted">'
+  if (p) return '<div class="replybox"><h3>' + t('Ответ не завершён') + '</h3><p class="small paragraph muted">'
 
 
 
-    + e(p.error || 'Обновите страницу или повторите запрос.')
+    + e(errorText(p.error) || t('Обновите страницу или повторите запрос.'))
 
 
 
@@ -126,11 +127,11 @@ function chatControls(c, state) {
 
 
 
-    + btn('refresh', 'Обновить', 'secondary')
+    + btn('refresh', t('Обновить'), 'secondary')
 
 
 
-    + btn('retry', 'Повторить запрос', 'primary', 'arrow')
+    + btn('retry', t('Повторить запрос'), 'primary', 'arrow')
 
 
 
@@ -139,7 +140,7 @@ function chatControls(c, state) {
 
 
 
-  return '<form class="replybox" id="act-form"><label class="field"><span>Ваше действие</span><textarea name="text" maxlength="3500" rows="2" required placeholder="Что делает персонаж?">' + e(localGet('action.' + c.id, '')) + '</textarea></label><div class="actions">' + submit('Отправить', 'send') + '</div></form>';
+  return '<form class="replybox" id="act-form"><label class="field"><span>' + t('Ваше действие') + '</span><textarea name="text" maxlength="3500" rows="2" required placeholder="' + t('Что делает персонаж?') + '">' + e(localGet('action.' + c.id, '')) + '</textarea></label><div class="actions">' + submit(t('Отправить'), 'send') + '</div></form>';
 }
 export const chatPageSize = 45;
 
@@ -150,9 +151,9 @@ export function chatPage(total, start) {
 }
 
 export function chatNavigation({first, end, total}) {
-  return '<nav class="chat-nav" aria-label="Навигация по переписке"><span class="chat-range">' +
-    (total ? (first + 1) + '–' + end + ' из ' + total : 'Нет сообщений') + '</span>' +
-    btn('chat-first', 'В начало', 'chat-jump', 'up') + btn('chat-last', 'В конец', 'chat-jump', 'down') + '</nav>';
+  return '<nav class="chat-nav" aria-label="' + t('Навигация по переписке') + '"><span class="chat-range">' +
+    (total ? (first + 1) + '–' + end + t(' из ') + total : t('Нет сообщений')) + '</span>' +
+    btn('chat-first', t('В начало'), 'chat-jump', 'up') + btn('chat-last', t('В конец'), 'chat-jump', 'down') + '</nav>';
 }
 
 export function chat(c, state, {first, end, total}) {
@@ -163,11 +164,11 @@ export function chat(c, state, {first, end, total}) {
 
 
 
-  return '<div class="chat-panel"><header class="chat-head"><div class="side-title">' + icon('chat') + '<h2>Игровой чат</h2></div><span class="status-chip">'
+  return '<div class="chat-panel"><header class="chat-head"><div class="side-title">' + icon('chat') + '<h2>' + t('Игровой чат') + '</h2></div><span class="status-chip">'
 
 
 
-    + e(stages[c.status])
+    + e(t(stages[c.status]))
 
 
 
@@ -175,12 +176,12 @@ export function chat(c, state, {first, end, total}) {
 
 
 
-    + (first > 0 ? btn('older', 'Предыдущие сообщения', 'history-page', 'up') : '')
+    + (first > 0 ? btn('older', t('Предыдущие сообщения'), 'history-page', 'up') : '')
 
 
 
     + visible.map(m => entry(m, c)).join('')
-    + (end < total ? btn('newer', 'Следующие сообщения', 'history-page', 'down') : '')
+    + (end < total ? btn('newer', t('Следующие сообщения'), 'history-page', 'down') : '')
 
 
 
@@ -191,13 +192,13 @@ export function chat(c, state, {first, end, total}) {
     + (end === total ? currentTurn() : '') + '</div>';
 
   function currentTurn() {
-    return (c.advancement && c.status === 'active' ? '<div class="replybox"><div class="spread"><h3>Доступно повышение навыка</h3>' + btn('view', 'В чарник', 'text-btn', 'arrow', 'sheet') + '</div></div>' : '')
+    return (c.advancement && c.status === 'active' ? '<div class="replybox"><div class="spread"><h3>' + t('Доступно повышение навыка') + '</h3>' + btn('view', t('В чарник'), 'text-btn', 'arrow', 'sheet') + '</div></div>' : '')
 
 
 
     + (!state.busy && (c.canRegenerate || c.canUndoAction) ? '<div class="turn-tools">' +
-      (c.canRegenerate ? btn('regenerate', 'Перегенерировать ответ', 'text-btn') : '') +
-      (c.canUndoAction ? btn('undoAction', 'Отменить моё действие', 'text-btn') : '') + '</div>' : '')
+      (c.canRegenerate ? btn('regenerate', t('Перегенерировать ответ'), 'text-btn') : '') +
+      (c.canUndoAction ? btn('undoAction', t('Отменить моё действие'), 'text-btn') : '') + '</div>' : '')
     + encounterStrip(c)
     + chatControls(c, state);
   }
@@ -226,11 +227,11 @@ function advancement(c) {
 
 
 
-  return '<section class="sheet-card wide"><div class="speaker">' + icon('layers') + 'Развитие</div><h3>Задание «' + e(a.task)
+  return '<section class="sheet-card wide"><div class="speaker">' + icon('layers') + t('Развитие') + '</div><h3>' + t('Задание «') + e(a.task)
 
 
 
-    + '» завершено</h3><p class="small muted">Начислено '
+    + t('» завершено') + '</h3><p class="small muted">' + t('Начислено ')
 
 
 
@@ -238,11 +239,11 @@ function advancement(c) {
 
 
 
-    + ' кр. Выберите одно повышение навыка.</p><div class="stack gutter-top">'
+    + t(' кр. Выберите одно повышение навыка.') + '</p><div class="stack gutter-top">'
 
 
 
-    + a.options.map(o => '<div class="spread"><div><strong>' + e(o.name) + '</strong><p class="small muted">' + e(o.reason) + '</p></div>' + btn('advance', 'Выбрать', 'secondary', 'plus', o.name) + '</div>').join('')
+    + a.options.map(o => '<div class="spread"><div><strong>' + e(o.name) + '</strong><p class="small muted">' + e(o.reason) + '</p></div>' + btn('advance', t('Выбрать'), 'secondary', 'plus', o.name) + '</div>').join('')
 
 
 
@@ -252,10 +253,10 @@ function healthCard(c) {
   const rows = [];
   for (const [kind, labels] of [['injury', c.hero.injuries], ['condition', c.hero.conditions]]) {
     for (const label of labels || []) rows.push('<li><span><small class="muted">' +
-      (kind === 'injury' ? 'Травма' : 'Состояние') + '</small><br>' + e(label) + '</span></li>');
+      (kind === 'injury' ? t('Травма') : t('Состояние')) + '</small><br>' + e(label) + '</span></li>');
   }
-  return card('Травмы и состояния', (c.hero.dead ? '<p>Герой погиб.</p>' : '') +
-    (rows.length ? '<ul class="skill-list">' + rows.join('') + '</ul>' : '<p class="card-text">Записей нет</p>'));
+  return card(t('Травмы и состояния'), (c.hero.dead ? '<p>' + t('Герой погиб.') + '</p>' : '') +
+    (rows.length ? '<ul class="skill-list">' + rows.join('') + '</ul>' : '<p class="card-text">' + t('Записей нет') + '</p>'));
 }
 
 export function sheet(c) {
@@ -266,11 +267,11 @@ export function sheet(c) {
 
 
 
-  if (!h) return '<div class="panel">' + heading('sheet', 'Чарник') + '<p class="empty">Герой ещё не создан.</p></div>';
+  if (!h) return '<div class="panel">' + heading('sheet', t('Чарник')) + '<p class="empty">' + t('Герой ещё не создан.') + '</p></div>';
 
 
 
-  return '<div class="sheet-grid"><section class="sheet-card wide"><div class="speaker">' + icon('sheet') + 'Лист персонажа</div><h2 class="sheet-name">' + e(h.name)
+  return '<div class="sheet-grid"><section class="sheet-card wide"><div class="speaker">' + icon('sheet') + t('Лист персонажа') + '</div><h2 class="sheet-name">' + e(h.name)
 
 
 
@@ -298,7 +299,7 @@ export function sheet(c) {
 
 
 
-    + card('Навыки', listSkills(h.skills))
+    + card(t('Навыки'), listSkills(h.skills))
 
 
 
@@ -307,11 +308,11 @@ export function sheet(c) {
 
 
 
-    + card('Снаряжение', '<ul class="skill-list">' + h.gear.map(g => '<li><span>' + e(g.name) + '</span>' + tag(g.broken ? 'Сломан' : g.protect ? 'Защита' : 'Исправен', g.broken ? 'danger' : 'muted') + '</li>').join('') + '</ul>' + (!h.gear.length ? '<p class="card-text">Нет предметов.</p>' : ''))
+    + card(t('Снаряжение'), '<ul class="skill-list">' + h.gear.map(g => '<li><span>' + e(g.name) + '</span>' + tag(g.broken ? t('Сломан') : g.protect ? t('Защита') : t('Исправен'), g.broken ? 'danger' : 'muted') + '</li>').join('') + '</ul>' + (!h.gear.length ? '<p class="card-text">' + t('Нет предметов.') + '</p>' : ''))
 
 
 
-    + card('Черты и ресурсы', '<div class="tag-list">' + (h.traits || []).map(t => tag(t)).join('') + '</div>' + facts({'Средства': String(h.credits) + ' кр.'}))
+    + card(t('Черты и ресурсы'), '<div class="tag-list">' + (h.traits || []).map(t => tag(t)).join('') + '</div>' + facts({[t('Средства')]: String(h.credits) + t(' кр.')}))
 
 
 
@@ -325,7 +326,7 @@ export function gameSide(c) {
 
 
 
-  return '<aside class="sidebar game-side"><div class="side-title">' + icon('compass') + '<h3>Текущая цель</h3></div><p class="paragraph">' + e(c.goal)
+  return '<aside class="sidebar game-side"><div class="side-title">' + icon('compass') + '<h3>' + t('Текущая цель') + '</h3></div><p class="paragraph">' + e(c.goal)
 
 
 
@@ -333,11 +334,11 @@ export function gameSide(c) {
 
 
 
-    + facts({'Персонаж': hero?.name || '—', 'Локация': c.map?.name || '—', 'Сложность': difficulties[c.difficulty || 'hard'], 'Старт': powers[c.power || 'novice'].name})
+    + facts({[t('Персонаж')]: hero?.name || '—', [t('Локация')]: c.map?.name || '—', [t('Сложность')]: t(difficulties[c.difficulty || 'hard']), [t('Старт')]: t(powers[c.power || 'novice'].name)})
 
 
 
-    + (hero ? btn('view', 'Открыть чарник', 'text-btn', 'sheet', 'sheet') : '')
+    + (hero ? btn('view', t('Открыть чарник'), 'text-btn', 'sheet', 'sheet') : '')
 
 
 
@@ -359,15 +360,15 @@ export function mapPanel(c) {
 
 
 
-  return '<section class="panel">' + heading('map', m?.name || 'Карта локации')
+  return '<section class="panel">' + heading('map', m?.name || t('Карта локации'))
 
 
 
-    + (place ? '<div class="map-context"><span class="technical">Где мы</span><strong>' + e(place) + '</strong></div>' : '')
+    + (place ? '<div class="map-context"><span class="technical">' + t('Где мы') + '</span><strong>' + e(place) + '</strong></div>' : '')
 
 
 
-    + (list.length ? '<canvas class="map-canvas" id="mapCanvas" aria-hidden="true"></canvas><p class="chart-legend">Числа — сектора, линии — проходы.</p>' + list.map((s, i) => '<article class="sector"><span class="technical">Сектор ' + String(i + 1).padStart(2, '0') + '</span><h3>' + e(s.name) + '</h3><p class="paragraph small muted">' + e(s.description) + '</p>' + (s.links?.length ? '<p class="small muted">Проходы: ' + s.links.map(id => e(list.find(z => z.id === id)?.name)).filter(Boolean).join(', ') + '.</p>' : '') + '</article>').join('') : '<p class="empty">Видимые сектора появятся, когда герой осмотрит локацию.</p>')
+    + (list.length ? '<canvas class="map-canvas" id="mapCanvas" aria-hidden="true"></canvas><p class="chart-legend">' + t('Числа — сектора, линии — проходы.') + '</p>' + list.map((s, i) => '<article class="sector"><span class="technical">' + t('Сектор ') + String(i + 1).padStart(2, '0') + '</span><h3>' + e(s.name) + '</h3><p class="paragraph small muted">' + e(s.description) + '</p>' + (s.links?.length ? '<p class="small muted">' + t('Проходы: ') + s.links.map(id => e(list.find(z => z.id === id)?.name)).filter(Boolean).join(', ') + '.</p>' : '') + '</article>').join('') : '<p class="empty">' + t('Видимые сектора появятся, когда герой осмотрит локацию.') + '</p>')
 
 
 
@@ -661,7 +662,7 @@ export function drawMap(canvas, sectors) {
       ctx.fillStyle = color('secondary-accent');
 
 
-      ctx.fillText('ВЫ ЗДЕСЬ', x, y + 29);
+      ctx.fillText(t('ВЫ ЗДЕСЬ'), x, y + 29);
 
 
 
@@ -679,15 +680,15 @@ function records(c, kind) {
 
 
 
-  const optimize = kind === 'memory' && !c.pending ? btn('optimizeMemory', 'Оптимизировать', 'text-btn', 'pulse') : '';
+  const optimize = kind === 'memory' && !c.pending ? btn('optimizeMemory', t('Оптимизировать'), 'text-btn', 'pulse') : '';
 
 
 
-  const importance = {critical: 'Критично', important: 'Важно', useful: 'Полезно', ephemeral: 'Эпизод'};
+  const importance = {critical: t('Критично'), important: t('Важно'), useful: t('Полезно'), ephemeral: t('Эпизод')};
 
 
 
-  return '<section class="sheet-card wide"><div class="spread"><h3>' + (kind === 'lore' ? 'Факты мира' : 'События и улики') + '</h3>'
+  return '<section class="sheet-card wide"><div class="spread"><h3>' + (kind === 'lore' ? t('Факты мира') : t('События и улики')) + '</h3>'
 
 
 
@@ -697,7 +698,7 @@ function records(c, kind) {
     + optimize
 
 
-    + (!c.pending ? btn('note-new', 'Добавить', 'text-btn', 'plus', kind) : '')
+    + (!c.pending ? btn('note-new', t('Добавить'), 'text-btn', 'plus', kind) : '')
 
 
     + '</div>'
@@ -723,13 +724,13 @@ function records(c, kind) {
       return '<article class="journal-entry"><div class="paragraph md">' + renderMarkdown(n.text) + '</div><div class="tag-list">'
 
 
-        + tag(importance[n.importance] || 'Полезно', n.importance === 'critical' ? '' : 'muted')
+        + tag(importance[n.importance] || t('Полезно'), n.importance === 'critical' ? '' : 'muted')
 
 
-        + (n.retention === 'compress' ? tag('сжатие', 'muted') : '')
+        + (n.retention === 'compress' ? tag(t('сжатие'), 'muted') : '')
 
 
-        + (n.retention === 'drop' ? tag('к удалению', 'muted') : '')
+        + (n.retention === 'drop' ? tag(t('к удалению'), 'muted') : '')
 
 
         + (n.tags || []).map(t => tag(t, 'muted')).join('')
@@ -740,7 +741,7 @@ function records(c, kind) {
 
 
 
-        + (index >= 0 ? btn('source', 'Запись ' + (index + 1), 'text-btn', 'file', n.turn) : '')
+        + (index >= 0 ? btn('source', t('Запись ') + (index + 1), 'text-btn', 'file', n.turn) : '')
 
 
 
@@ -748,11 +749,11 @@ function records(c, kind) {
 
 
 
-        + (n.manual ? '<span class="source">Правка игрока</span>' : '')
+        + (n.manual ? '<span class="source">' + t('Правка игрока') + '</span>' : '')
 
 
 
-        + ((kind === 'lore' || n.heroId === c.hero?.id) && !c.pending ? btn('note-edit', 'Изменить', 'text-btn', 'pencil', kind + '/' + n.id) : '')
+        + ((kind === 'lore' || n.heroId === c.hero?.id) && !c.pending ? btn('note-edit', t('Изменить'), 'text-btn', 'pencil', kind + '/' + n.id) : '')
 
 
 
@@ -760,13 +761,13 @@ function records(c, kind) {
 
 
 
-    }).join('') : '<p class="muted small">' + 'Записей пока нет.' + '</p>')
+    }).join('') : '<p class="muted small">' + t('Записей пока нет.') + '</p>')
 
 
 
     + '</section>'
 }
-const num = n => Number(n || 0).toLocaleString('ru-RU');
+const num = n => Number(n || 0).toLocaleString(document.documentElement.lang);
 function usage(c) {
 
 
@@ -795,7 +796,7 @@ function usage(c) {
 
 
 
-  return '<details class="sheet-card wide"><summary>Расход токенов</summary><div class="gutter-top">'
+  return '<details class="sheet-card wide"><summary>' + t('Расход токенов') + '</summary><div class="gutter-top">'
 
 
 
@@ -803,23 +804,23 @@ function usage(c) {
 
 
 
-      'Оценка входа последнего хода': Number.isFinite(last.estimatedInput) ? num(last.estimatedInput) : 'Нет данных',
+      [t('Оценка входа последнего хода')]: Number.isFinite(last.estimatedInput) ? num(last.estimatedInput) : t('Нет данных'),
 
 
 
-      'Вход / ответ · ведущий': fmt(u.gm),
+      [t('Вход / ответ · ведущий')]: fmt(u.gm),
 
 
 
-      'Вход / ответ · память': fmt(u.memory),
+      [t('Вход / ответ · память')]: fmt(u.memory),
 
 
 
-      'Вызовы ведущего / памяти': num(u.gm?.calls) + ' / ' + num(u.memory?.calls),
+      [t('Вызовы ведущего / памяти')]: num(u.gm?.calls) + ' / ' + num(u.memory?.calls),
 
 
 
-      'Остаток квоты': u.quotaRemaining == null ? 'Нет данных' : num(u.quotaRemaining)
+      [t('Остаток квоты')]: u.quotaRemaining == null ? t('Нет данных') : num(u.quotaRemaining)
 
 
 
@@ -827,7 +828,7 @@ function usage(c) {
 
 
 
-    + (ids.length ? '<p class="small muted gutter-top">Записи в последнем запросе</p>' + ids.map(id => '<p class="small">' + e([...c.lore, ...c.memories].find(n => n.id === id)?.text || id) + '</p>').join('') : '')
+    + (ids.length ? '<p class="small muted gutter-top">' + t('Записи в последнем запросе') + '</p>' + ids.map(id => '<p class="small">' + e([...c.lore, ...c.memories].find(n => n.id === id)?.text || id) + '</p>').join('') : '')
 
 
 
@@ -841,7 +842,7 @@ export function journal(c) {
 
 
 
-    + card('Мир и цель', '<div class="background-facts"><p class="paragraph">' + e(c.world) + '</p><div><span class="technical">Общая цель</span><p class="paragraph">' + e(c.goal) + '</p></div>' + (c.tone ? '<div><span class="technical">Тон и границы</span><p class="paragraph">' + e(c.tone) + '</p></div>' : '') + '</div>', true)
+    + card(t('Мир и цель'), '<div class="background-facts"><p class="paragraph">' + e(c.world) + '</p><div><span class="technical">' + t('Общая цель') + '</span><p class="paragraph">' + e(c.goal) + '</p></div>' + (c.tone ? '<div><span class="technical">' + t('Тон и границы') + '</span><p class="paragraph">' + e(c.tone) + '</p></div>' : '') + '</div>', true)
 
 
 
@@ -853,7 +854,7 @@ export function journal(c) {
 
 
 
-    + card('Сводка памяти', '<p class="small paragraph muted">' + e(c.summary || 'Сводки пока нет.') + '</p>' + (c.summaryError ? '<p class="small muted gutter-top">' + e(c.summaryError) + '</p>' : '') + (!c.pending && c.status === 'active' ? btn('summarize', 'Обновить сводку', 'text-btn', 'book') : ''), true)
+    + card(t('Сводка памяти'), '<p class="small paragraph muted">' + e(c.summary || t('Сводки пока нет.')) + '</p>' + (c.summaryError ? '<p class="small muted gutter-top">' + e(errorText(c.summaryError)) + '</p>' : '') + (!c.pending && c.status === 'active' ? btn('summarize', t('Обновить сводку'), 'text-btn', 'book') : ''), true)
 
 
 
@@ -861,7 +862,7 @@ export function journal(c) {
 
 
 
-    + card('Экспорт кампании', '<p class="small muted">Полная копия включает скрытые сведения ведущего.</p><a download class="secondary gutter-top" href="/api/campaigns/' + encodeURIComponent(c.id) + '/export">' + icon('download') + 'Скачать JSON</a>', true)
+    + card(t('Экспорт кампании'), '<p class="small muted">' + t('Полная копия включает скрытые сведения ведущего.') + '</p><a download class="secondary gutter-top" href="/api/campaigns/' + encodeURIComponent(c.id) + '/export">' + icon('download') + t('Скачать JSON') + '</a>', true)
 
 
 

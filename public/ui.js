@@ -1,3 +1,4 @@
+import {errorText, t} from './i18n.js';
 const glyphs = {
   refresh: '<path d="M20 10a8 8 0 1 0-1.7 7M20 4v6h-6"/>',
   up: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
@@ -192,7 +193,7 @@ export function field(name, label, opts = {}) {
 
 
 
-  return '<label class="field"><span>' + e(label) + (opts.optional ? '<span class="optional">по желанию</span>' : '') + '</span>' + control + (opts.hint ? '<small>' + e(opts.hint) + '</small>' : '') + '</label>';
+  return '<label class="field"><span>' + e(label) + (opts.optional ? '<span class="optional">' + t('по желанию') + '</span>' : '') + '</span>' + control + (opts.hint ? '<small>' + e(opts.hint) + '</small>' : '') + '</label>';
 }
 export function submit(label, glyph = 'arrow') {
 
@@ -263,7 +264,7 @@ export async function api(path, options = {}) {
 
 
 
-    throw new Error('Нет связи с локальным сервером. Откройте Termux и проверьте, что игра запущена.')
+    throw new Error(t('Нет связи с локальным сервером. Откройте Termux и проверьте, что игра запущена.'))
 
 
 
@@ -288,7 +289,7 @@ export async function api(path, options = {}) {
 
 
 
-    throw new Error('Сервер вернул нечитаемый ответ.')
+    throw new Error(t('Сервер вернул нечитаемый ответ.'))
 
 
 
@@ -301,7 +302,7 @@ export async function api(path, options = {}) {
 
 
 
-    const error = new Error(data.error || 'Не удалось выполнить действие.');
+    const error = new Error(errorText(data.error) || t('Не удалось выполнить действие.'));
 
 
 
@@ -339,17 +340,17 @@ export function prettyTime(raw) {
 
 
 
-  return Number.isNaN(+d) ? '' : d.toLocaleDateString('ru-RU', {day: 'numeric', month: 'short', year: 'numeric'})
+  return Number.isNaN(+d) ? '' : d.toLocaleDateString(document.documentElement.lang, {day: 'numeric', month: 'short', year: 'numeric'})
 }
 export function regions(c, view, draw, navigation = '') {
 
 
 
-  const links = {chat: ['chat', 'Игра'], sheet: ['sheet', 'Чарник'], map: ['map', 'Карта'], journal: ['book', 'Журнал']};
+  const links = {chat: ['chat', t('Игра')], sheet: ['sheet', t('Чарник')], map: ['map', t('Карта')], journal: ['book', t('Журнал')]};
 
 
 
-  return '<div class="campaign-nav"><nav class="tabs" aria-label="Разделы кампании">'
+  return '<div class="campaign-nav"><nav class="tabs" aria-label="' + t('Разделы кампании') + '">'
 
 
 

@@ -1,17 +1,18 @@
+import {errorText, t} from './i18n.js';
 import {powers, difficulties, difficultyHints, skillBudget} from './campaign-options.js';
 import {e, icon, btn, field, submit, heading, localGet, message, prettyTime, stages, facts} from './ui.js';
 
 export function header() {
 
 
-  return '<div class="top-inner"><button class="brand" type="button" data-action="archive" aria-label="Alto. Архив кампаний"><span class="brand-mark" aria-hidden="true"><i></i></span><span class="brand-name">Alto</span></button><div class="header-tools">'
+  return '<div class="top-inner"><button class="brand" type="button" data-action="archive" aria-label="' + t('Sector. Архив кампаний') + '"><span class="brand-mark" aria-hidden="true"><i></i></span><span class="brand-name">Sector</span></button><div class="header-tools">'
 
-    + btn('app-update', 'Обновить', 'update-button', 'refresh')
+    + btn('app-update', t('Обновить'), 'update-button', 'refresh')
 
-    + btn('archive', 'Архив', 'header-button', 'archive').replace('Архив</button>', '<span class="header-label">Архив</span></button>').replace('data-action="archive"', 'aria-label="Архив" data-action="archive"')
+    + btn('archive', t('Архив'), 'header-button', 'archive').replace(t('Архив') + '</button>', '<span class="header-label">' + t('Архив') + '</span></button>').replace('data-action="archive"', 'aria-label="' + t('Архив') + '" data-action="archive"')
 
 
-    + btn('settings', 'Настройки', 'header-button', 'settings').replace('Настройки</button>', '<span class="header-label">Настройки</span></button>').replace('data-action="settings"', 'aria-label="Настройки" data-action="settings"')
+    + btn('settings', t('Настройки'), 'header-button', 'settings').replace(t('Настройки') + '</button>', '<span class="header-label">' + t('Настройки') + '</span></button>').replace('data-action="settings"', 'aria-label="' + t('Настройки') + '" data-action="settings"')
 
 
     + '</div></div>'
@@ -19,7 +20,7 @@ export function header() {
 export function crumbs(last) {
 
 
-  return '<div class="crumbs"><button type="button" data-action="archive">Архив</button>' + icon('next') + '<span>' + e(last) + '</span></div>'
+  return '<div class="crumbs"><button type="button" data-action="archive">' + t('Архив') + '</button>' + icon('next') + '<span>' + e(last) + '</span></div>'
 }
 export function cover(title, label = '', small = false) {
 
@@ -29,26 +30,26 @@ export function cover(title, label = '', small = false) {
 export function steps(n) {
 
 
-  return '<div class="steps" aria-label="Этапы создания кампании">'
+  return '<div class="steps" aria-label="' + t('Этапы создания кампании') + '">'
 
-    + ['Мир', 'Персонаж', 'Игра'].map((s, i) => (i ? '<i class="step-line"></i>' : '') + '<div class="step ' + (i === n ? 'current' : i < n ? 'past' : '') + '"' + (i === n ? ' aria-current="step"' : '') + '><span>' + String(i + 1).padStart(2, '0') + '</span>' + s + '</div>').join('')
+    + [t('Мир'), t('Персонаж'), t('Игра')].map((s, i) => (i ? '<i class="step-line"></i>' : '') + '<div class="step ' + (i === n ? 'current' : i < n ? 'past' : '') + '"' + (i === n ? ' aria-current="step"' : '') + '><span>' + String(i + 1).padStart(2, '0') + '</span>' + s + '</div>').join('')
 
     + '</div>'
 }
 export function footer() {
 
 
-  return '<footer class="footer-bar"><span>Alto</span><a class="footer-link" href="/about" target="_blank" rel="noopener">Об игре и лицензиях ↗</a></footer>'
+  return '<footer class="footer-bar"><span>Sector</span><a class="footer-link" href="/about" target="_blank" rel="noopener">' + t('Об игре и лицензиях ↗') + '</a></footer>'
 }
 export function settingsInfo(s) {
 
 
-  return '<div class="side-title">' + icon('pulse') + '<h3>Подключение</h3></div>' + facts({'Провайдер': 'rout.my', 'API-ключ': s?.configured ? 'Сохранён' : 'Не задан'}) + btn('settings', s?.configured ? 'Настройки моделей' : 'Настроить подключение', 'text-btn', 'settings', 'models')
+  return '<div class="side-title">' + icon('pulse') + '<h3>' + t('Подключение') + '</h3></div>' + facts({[t('Провайдер')]: 'rout.my', [t('API-ключ')]: s?.configured ? t('Сохранён') : t('Не задан')}) + btn('settings', s?.configured ? t('Настройки моделей') : t('Настроить подключение'), 'text-btn', 'settings', 'models')
 }
 function selectField(name, label, options, current) {
   return '<label class="field"><span>' + e(label) + '</span><select name="' + name + '">' +
     Object.entries(options).map(([id, title]) => '<option value="' + id + '"' +
-      (current === id ? ' selected' : '') + '>' + e(title) + '</option>').join('') + '</select></label>';
+      (current === id ? ' selected' : '') + '>' + e(t(title)) + '</option>').join('') + '</select></label>';
 }
 export function worldPage(settings) {
 
@@ -56,22 +57,22 @@ export function worldPage(settings) {
   const d = localGet('world-draft', {});
 
 
-  return cover('Новая кампания', 'Система · 24XX') + steps(0)
+  return cover(t('Новая кампания'), t('Система · 24XX')) + steps(0)
 
 
     + '<div class="layout"><section class="panel">'
 
 
-    + heading('world', 'Создание мира')
+    + heading('world', t('Создание мира'))
 
 
     + '<form id="world-form" class="fields">'
 
 
-    + field('title', 'Название кампании', {optional: true, max: 120, value: d.title, placeholder: 'Например, «Дальний рубеж»'})
+    + field('title', t('Название кампании'), {optional: true, max: 120, value: d.title, placeholder: t('Например, «Дальний рубеж»')})
 
 
-    + field('world', 'Мир', {
+    + field('world', t('Мир'), {
 
 
       area: true,
@@ -89,28 +90,28 @@ export function worldPage(settings) {
       value: d.world,
 
 
-      placeholder: 'Место, время и правила мира'
+      placeholder: t('Место, время и правила мира')
 
 
     })
 
 
-    + field('goal', 'Общая цель', {required: true, max: 1600, value: d.goal, placeholder: 'Чего хочет добиться герой?'})
+    + field('goal', t('Общая цель'), {required: true, max: 1600, value: d.goal, placeholder: t('Чего хочет добиться герой?')})
 
 
-    + '<div class="setting-grid">' + selectField('difficulty', 'Сложность', difficulties, d.difficulty || 'medium')
-    + selectField('power', 'Сила героя', Object.fromEntries(Object.entries(powers).map(([id, p]) => [id, p.name + ' · ' + p.points + ' очк.'])), d.power || 'novice') + '</div>'
-    + '<p class="hint" id="difficulty-hint" aria-live="polite">' + e(difficultyHints[d.difficulty] || difficultyHints.medium) + '</p>'
+    + '<div class="setting-grid">' + selectField('difficulty', t('Сложность'), difficulties, d.difficulty || 'medium')
+    + selectField('power', t('Сила героя'), Object.fromEntries(Object.entries(powers).map(([id, p]) => [id, t(p.name) + ' · ' + p.points + t(' очк.')])), d.power || 'novice') + '</div>'
+    + '<p class="hint" id="difficulty-hint" aria-live="polite">' + e(t(difficultyHints[d.difficulty] || difficultyHints.medium)) + '</p>'
     + '<details class="options"'
 
 
     + (d.start || d.tone ? ' open' : '')
 
 
-    + '><summary>Стартовая ситуация, тон и границы</summary><div class="fields">'
+    + '><summary>' + t('Стартовая ситуация, тон и границы') + '</summary><div class="fields">'
 
 
-    + field('start', 'Стартовая ситуация', {
+    + field('start', t('Стартовая ситуация'), {
 
 
       area: true,
@@ -128,13 +129,13 @@ export function worldPage(settings) {
       value: d.start,
 
 
-      placeholder: 'Где герой начинает игру?'
+      placeholder: t('Где герой начинает игру?')
 
 
     })
 
 
-    + field('tone', 'Тон и границы', {
+    + field('tone', t('Тон и границы'), {
 
 
       area: true,
@@ -152,7 +153,7 @@ export function worldPage(settings) {
       value: d.tone,
 
 
-      placeholder: 'Например, камерный детектив без натурализма.'
+      placeholder: t('Например, камерный детектив без натурализма.')
 
 
     })
@@ -161,7 +162,7 @@ export function worldPage(settings) {
     + '</div></details><div class="actions end">'
 
 
-    + submit('Создать мир')
+    + submit(t('Создать мир'))
 
 
     + '</div></form></section><aside class="sidebar">'
@@ -176,22 +177,22 @@ export function worldPage(settings) {
 export function archivePage(items, settings) {
 
 
-  const listing = items.map(c => '<div class="archive-row"><button type="button" class="list-item campaign-link" data-action="open" data-value="' + e(c.id) + '"><span class="square">' + icon('folder') + '</span><span class="info"><h3>' + e(c.title) + '</h3><span class="small muted">' + e(stages[c.status] || 'Кампания') + (c.heroName ? ' · ' + e(c.heroName) : '') + (c.updatedAt ? ' · ' + e(prettyTime(c.updatedAt)) : '') + '</span></span>' + icon('next') + '</button>' + btn('delete-confirm', 'Удалить', 'text-btn archive-delete', '', c.id) + '</div>').join('');
+  const listing = items.map(c => '<div class="archive-row"><button type="button" class="list-item campaign-link" data-action="open" data-value="' + e(c.id) + '"><span class="square">' + icon('folder') + '</span><span class="info"><h3>' + e(c.title) + '</h3><span class="small muted">' + e(t(stages[c.status]) || t('Кампания')) + (c.heroName ? ' · ' + e(c.heroName) : '') + (c.updatedAt ? ' · ' + e(prettyTime(c.updatedAt)) : '') + '</span></span>' + icon('next') + '</button>' + btn('delete-confirm', t('Удалить'), 'text-btn archive-delete', '', c.id) + '</div>').join('');
 
 
-  return cover('Архив кампаний')
+  return cover(t('Архив кампаний'))
 
 
-    + '<div class="layout gutter-top"><section><div class="archive-head"><h2>Кампании</h2>'
+    + '<div class="layout gutter-top"><section><div class="archive-head"><h2>' + t('Кампании') + '</h2>'
 
 
-    + btn('new-world', 'Новая кампания', 'primary', 'plus')
+    + btn('new-world', t('Новая кампания'), 'primary', 'plus')
 
 
     + '</div><div class="campaign-list">'
 
 
-    + (listing || '<div class="panel"><p class="empty">Кампаний пока нет.</p></div>')
+    + (listing || '<div class="panel"><p class="empty">' + t('Кампаний пока нет.') + '</p></div>')
 
 
     + '</div></section><aside class="sidebar">'
@@ -229,10 +230,10 @@ export function draftAnswers(d) {
 function skillRow(skill = {}, i) {
 
 
-  return '<div class="entry-name"><input aria-label="Навык ' + (i + 1) + '" name="skillName" maxlength="100" placeholder="Название навыка" value="' + e(skill.name)
+  return '<div class="entry-name"><input aria-label="' + t('Навык ') + (i + 1) + '" name="skillName" maxlength="100" placeholder="' + t('Название навыка') + '" value="' + e(skill.name)
 
 
-    + '"><select name="skillDie" aria-label="Кость навыка '
+    + '"><select name="skillDie" aria-label="' + t('Кость навыка ')
 
 
     + (i + 1)
@@ -249,7 +250,7 @@ function skillRow(skill = {}, i) {
 function gearRow(g = {}, i) {
 
 
-  return '<div class="gear-row"><input aria-label="Предмет ' + (i + 1) + '" name="gearName" maxlength="100" placeholder="Название предмета" value="' + e(g.name) + '"><label class="small muted"><input type="checkbox" name="gearProtect' + i + '"' + (g.protect ? ' checked' : '') + '>Годится для защиты</label></div>'
+  return '<div class="gear-row"><input aria-label="' + t('Предмет ') + (i + 1) + '" name="gearName" maxlength="100" placeholder="' + t('Название предмета') + '" value="' + e(g.name) + '"><label class="small muted"><input type="checkbox" name="gearProtect' + i + '"' + (g.protect ? ' checked' : '') + '>' + t('Годится для защиты') + '</label></div>'
 }
 export function wizard(c, s, step, busy) {
 
@@ -261,19 +262,19 @@ export function wizard(c, s, step, busy) {
 
 
 
-  if (step === 0) fields = field('name', 'Имя или прозвище', {max: 100, value: d.name, required: true, placeholder: 'Имя героя'});
+  if (step === 0) fields = field('name', t('Имя или прозвище'), {max: 100, value: d.name, required: true, placeholder: t('Имя героя')});
 
 
 
-  if (step === 1) fields = '<div class="pair">' + field('origin', 'Происхождение', {required: true, max: 140, value: d.origin, placeholder: 'Например, житель портового квартала'}) + field('specialty', 'Специализация', {required: true, max: 140, value: d.specialty, placeholder: 'Например, связной'}) + '</div>';
+  if (step === 1) fields = '<div class="pair">' + field('origin', t('Происхождение'), {required: true, max: 140, value: d.origin, placeholder: t('Например, житель портового квартала')}) + field('specialty', t('Специализация'), {required: true, max: 140, value: d.specialty, placeholder: t('Например, связной')}) + '</div>';
 
 
 
-  if (step === 2) fields = '<div class="fields"><div class="hint">d8 стоит 1 очко, d10 — 2, d12 — 3.</div>' + Array.from({length: skillBudget(c.power)}, (_, i) => skillRow(d.skills?.[i], i)).join('') + '<p class="small muted" id="skill-points"></p></div>';
+  if (step === 2) fields = '<div class="fields"><div class="hint">' + t('d8 стоит 1 очко, d10 — 2, d12 — 3.') + '</div>' + Array.from({length: skillBudget(c.power)}, (_, i) => skillRow(d.skills?.[i], i)).join('') + '<p class="small muted" id="skill-points"></p></div>';
 
 
 
-  if (step === 3) fields = '<div class="fields">' + field('traits', 'Черты', {
+  if (step === 3) fields = '<div class="fields">' + field('traits', t('Черты'), {
 
 
     area: true,
@@ -288,18 +289,18 @@ export function wizard(c, s, step, busy) {
     value: toLines(d.traits),
 
 
-    placeholder: 'По одной черте в строке'
+    placeholder: t('По одной черте в строке')
 
 
-  }) + '<div><span class="field-label">Стартовое снаряжение</span><div class="hint">До трёх предметов, включая средство связи. На старте 2 кредита.</div></div>' + [0, 1, 2].map(i => gearRow(d.gear?.[i] || {protect: true}, i)).join('') + '</div>';
-
-
-
-  const review = step === 4 ? facts(Object.fromEntries(['Имя', 'Происхождение и специализация', 'Навыки', 'Черты и вещи'].map((label, i) => [label, answers[i] || '—']))) : '';
+  }) + '<div><span class="field-label">' + t('Стартовое снаряжение') + '</span><div class="hint">' + t('До трёх предметов, включая средство связи. На старте 2 кредита.') + '</div></div>' + [0, 1, 2].map(i => gearRow(d.gear?.[i] || {protect: true}, i)).join('') + '</div>';
 
 
 
-  const feedback = (c.messages || []).filter(m => m.heroId === c.draftId && (m.role === 'gm' || m.role === 'system')).slice(-3).map(m => message(m.role, m.role === 'gm' ? 'Ведущий' : 'Журнал', m.text)).join('');
+  const review = step === 4 ? facts(Object.fromEntries([t('Имя'), t('Происхождение и специализация'), t('Навыки'), t('Черты и вещи')].map((label, i) => [label, answers[i] || '—']))) : '';
+
+
+
+  const feedback = (c.messages || []).filter(m => m.heroId === c.draftId && (m.role === 'gm' || m.role === 'system')).slice(-3).map(m => message(m.role, m.role === 'gm' ? t('Ведущий') : t('Журнал'), m.text)).join('');
 
 
 
@@ -313,28 +314,28 @@ export function wizard(c, s, step, busy) {
   if (pending || busy) {
 
 
-    controls = '<div class="replybox">' + (busy ? '<div class="waiting"><i class="spinner"></i>Идёт проверка персонажа…</div>' : '<p class="paragraph small">' + e(pending?.error || 'Ответ ведущего не завершён.') + '</p><div class="actions">' + btn('retry', 'Повторить запрос', 'primary', 'arrow') + '</div>') + '</div>'
+    controls = '<div class="replybox">' + (busy ? '<div class="waiting"><i class="spinner"></i>' + t('Идёт проверка персонажа…') + '</div>' : '<p class="paragraph small">' + e(errorText(pending?.error) || t('Ответ ведущего не завершён.')) + '</p><div class="actions">' + btn('retry', t('Повторить запрос'), 'primary', 'arrow') + '</div>') + '</div>'
 
 
   }
   else if (step < 4) {
 
 
-    controls = '<form class="replybox" id="wizard-form" data-step="' + step + '">' + fields + '<div class="actions">' + (step ? btn('wizard-back', 'Назад', 'ghost') : '') + submit(step === 3 ? 'К черновику' : 'Продолжить') + '</div></form>'
+    controls = '<form class="replybox" id="wizard-form" data-step="' + step + '">' + fields + '<div class="actions">' + (step ? btn('wizard-back', t('Назад'), 'ghost') : '') + submit(step === 3 ? t('К черновику') : t('Продолжить')) + '</div></form>'
 
 
   }
   else {
 
 
-    controls = '<div class="replybox"><h3>Черновик готов</h3>' + (s.configured ? '' : '<div class="notice-block gutter-top">Для первой сцены нужен ключ rout.my. ' + btn('settings', 'Подключить', 'text-btn', 'key', 'models') + '</div>') + '<div class="actions">' + btn('wizard-reset', 'Изменить', 'secondary', 'pencil') + btn('start', 'Начать игру', 'primary', 'arrow') + '</div></div>'
+    controls = '<div class="replybox"><h3>' + t('Черновик готов') + '</h3>' + (s.configured ? '' : '<div class="notice-block gutter-top">' + t('Для первой сцены нужен ключ rout.my. ') + btn('settings', t('Подключить'), 'text-btn', 'key', 'models') + '</div>') + '<div class="actions">' + btn('wizard-reset', t('Изменить'), 'secondary', 'pencil') + btn('start', t('Начать игру'), 'primary', 'arrow') + '</div></div>'
 
 
   }
 
 
 
-  return crumbs(c.title) + cover(c.title, 'Создание персонажа', true) + steps(1)
+  return crumbs(c.title) + cover(c.title, t('Создание персонажа'), true) + steps(1)
 
 
     + '<div class="layout"><section class="chat-panel"><div class="chat-head"><div class="side-title">'
@@ -343,10 +344,10 @@ export function wizard(c, s, step, busy) {
     + icon('chat')
 
 
-    + '<h2>Создание героя</h2></div><span class="technical">'
+    + '<h2>' + t('Создание героя') + '</h2></div><span class="technical">'
 
 
-    + (step < 4 ? 'Шаг ' + (step + 1) + ' из 4' : 'Проверка')
+    + (step < 4 ? t('Шаг ') + (step + 1) + t(' из 4') : t('Проверка'))
 
 
     + '</span></div><div class="chat-body wizard-history">'
@@ -370,13 +371,13 @@ export function wizard(c, s, step, busy) {
     + icon('world')
 
 
-    + '<h3>Мир кампании</h3></div><div class="background-facts"><div><div class="technical">Мир</div><p class="paragraph">'
+    + '<h3>' + t('Мир кампании') + '</h3></div><div class="background-facts"><div><div class="technical">' + t('Мир') + '</div><p class="paragraph">'
 
 
     + e(c.world)
 
 
-    + '</p></div><div><div class="technical">Цель</div><p class="paragraph">'
+    + '</p></div><div><div class="technical">' + t('Цель') + '</div><p class="paragraph">'
 
 
     + e(c.goal)

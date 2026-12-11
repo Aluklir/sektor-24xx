@@ -1,3 +1,4 @@
+import {setLanguage, t} from './i18n.js';
 import {difficultyHints, skillBudget} from './campaign-options.js';
 import {settingsPanel} from './settings-panel.js';
 import {applyTheme} from './theme.js';
@@ -63,7 +64,7 @@ function go(hash) {
 function dialogBody(title, body) {
 
 
-  dialog.innerHTML = '<header><h2 id="dialogTitle">' + e(title) + '</h2><button class="icon-button" type="button" aria-label="Закрыть" data-action="close">' + icon('x') + '</button></header>' + body;
+  dialog.innerHTML = '<header><h2 id="dialogTitle">' + e(title) + '</h2><button class="icon-button" type="button" aria-label="' + t('Закрыть') + '" data-action="close">' + icon('x') + '</button></header>' + body;
 
 
   if (!dialog.open) dialog.showModal()
@@ -84,17 +85,17 @@ function showUpdateError(status, error) {
   const command = document.createElement('code');
   command.className = 'update-command';
   command.textContent = 'cd ~/sektor-24xx && git pull --ff-only origin main && sh start.sh --from-checkout';
-  status.replaceChildren('Запущенный сервер не поддерживает обновление из игры. В Termux нажмите Ctrl+C в окне игры и выполните команду:', command,
-    'Когда появится адрес игры, обновите страницу в браузере.');
+  status.replaceChildren(t('Запущенный сервер не поддерживает обновление из игры. В Termux нажмите Ctrl+C в окне игры и выполните команду:'), command,
+    t('Когда появится адрес игры, обновите страницу в браузере.'));
 }
 function showSettings(openSection) {
   if (!state.settings) return;
-  dialogBody('Настройки', settingsPanel(state.settings, openSection));
+  dialogBody(t('Настройки'), settingsPanel(state.settings, openSection));
   dialog.querySelector('#settings-form').addEventListener('invalid', event => {
     if (event.target === event.currentTarget.querySelector(':invalid')) event.target.closest('details').open = true;
   }, true);
   const status = dialog.querySelector('#update-status');
-  api('/api/update').then(info => { if (!status.textContent) status.textContent = 'Версия ' + info.version; })
+  api('/api/update').then(info => { if (!status.textContent) status.textContent = t('Версия ') + info.version; })
     .catch(error => { if (!status.textContent) showUpdateError(status, error); });
 }
 function showNote(kind, id) {
@@ -106,7 +107,7 @@ function showNote(kind, id) {
   const n = (kind === 'lore' ? state.c.lore : state.c.memories).find(n => n.id === id) || {};
 
 
-  dialogBody(kind === 'lore' ? 'Факт мира' : 'Событие или улика', '<form id="note-form" data-kind="' + e(kind) + '" data-id="' + e(n.id) + '" class="fields">' + field('text', 'Содержание', {
+  dialogBody(kind === 'lore' ? t('Факт мира') : t('Событие или улика'), '<form id="note-form" data-kind="' + e(kind) + '" data-id="' + e(n.id) + '" class="fields">' + field('text', t('Содержание'), {
 
 
     area: true,
@@ -124,7 +125,7 @@ function showNote(kind, id) {
     max: 1400
 
 
-  }) + field('tags', 'Метки', {value: (n.tags || []).join(', '), max: 800, hint: 'Перечислите имена, места или темы через запятую.'}) + '<p class="error" role="alert"></p><div class="actions end">' + submit('Сохранить', 'check') + '</div></form>')
+  }) + field('tags', t('Метки'), {value: (n.tags || []).join(', '), max: 800, hint: t('Перечислите имена, места или темы через запятую.')}) + '<p class="error" role="alert"></p><div class="actions end">' + submit(t('Сохранить'), 'check') + '</div></form>')
 }
 function setStep(step) {
 
@@ -155,11 +156,17 @@ function updatePoints() {
   const el = document.querySelector('#skill-points');
 
 
-  if (el) el.textContent = 'Распределено повышений: ' + points + ' из ' + skillBudget(state.c.power) + '.'
+  if (el) el.textContent = t('Распределено повышений: ') + points + t(' из ') + skillBudget(state.c.power) + '.'
 }
 function render() {
 
 
+  const language = state.settings?.language || 'ru';
+  if (document.documentElement.lang !== language) {
+    setLanguage(language);
+    document.querySelector('#top').innerHTML = header();
+    document.querySelector('.skip').textContent = t('К содержанию');
+  }
   mapObserver?.disconnect();
 
 
@@ -194,7 +201,7 @@ function render() {
       const panel = v === 'sheet' ? sheet(c) : v === 'map' ? mapPanel(c) : v === 'journal' ? journal(c) : chat(c, state, page);
 
 
-      main.innerHTML = crumbs(c.title) + cover(c.title, c.map?.name || 'Игровая сессия', true) + regions(gameSide(c), v, panel, page ? chatNavigation(page) : '') + footer();
+      main.innerHTML = crumbs(c.title) + cover(c.title, c.map?.name || t('Игровая сессия'), true) + regions(gameSide(c), v, panel, page ? chatNavigation(page) : '') + footer();
 
 
       const canvas = document.querySelector('#mapCanvas');
@@ -230,14 +237,14 @@ function render() {
   } else if (state.page === 'error') {
 
 
-    main.innerHTML = '<section class="panel"><h2>Не удалось открыть журнал</h2><p class="error">' + e(state.failure) + '</p>' + btn('refresh', 'Попробовать снова', 'primary', 'arrow') + '</section>'
+    main.innerHTML = '<section class="panel"><h2>' + t('Не удалось открыть журнал') + '</h2><p class="error">' + e(state.failure) + '</p>' + btn('refresh', t('Попробовать снова'), 'primary', 'arrow') + '</section>'
 
 
   }
 
 
 
-  document.title = (c && state.page === 'campaign' ? c.title : state.page === 'archive' ? 'Архив кампаний' : 'Новая кампания') + ' · Alto';
+  document.title = (c && state.page === 'campaign' ? c.title : state.page === 'archive' ? t('Архив кампаний') : t('Новая кампания')) + ' · Sector';
 }
 async function route() {
 
@@ -364,27 +371,27 @@ async function send(type, args = {}, opts = {}) {
   state.busyLabel = {
 
 
-    roll: 'Бросок…',
+    roll: t('Бросок…'),
 
 
-    act: 'Ведущий обдумывает ход…',
+    act: t('Ведущий обдумывает ход…'),
 
 
-    start: 'Ведущий проверяет персонажа…',
+    start: t('Ведущий проверяет персонажа…'),
 
 
-    summarize: 'Обновляем сводку…',
+    summarize: t('Обновляем сводку…'),
 
 
-    regenerate: 'Ведущий переписывает ответ…',
-    undoAction: 'Отменяем действие…',
-    retry: 'Повторяем ход…',
+    regenerate: t('Ведущий переписывает ответ…'),
+    undoAction: t('Отменяем действие…'),
+    retry: t('Повторяем ход…'),
 
 
-    defend: 'Ведущий описывает последствия…'
+    defend: t('Ведущий описывает последствия…')
 
 
-  }[type] || 'Сохраняем…';
+  }[type] || t('Сохраняем…');
 
   if (opts.scroll !== false && state.view === 'chat') state.chatStart = null;
   if (opts.renderBusy !== false) {
@@ -426,7 +433,7 @@ async function send(type, args = {}, opts = {}) {
       finishThrow(entry.roll, requestId);
 
 
-      state.busyLabel = 'Ведущий описывает исход…';
+      state.busyLabel = t('Ведущий описывает исход…');
 
 
       render();
@@ -580,52 +587,41 @@ document.addEventListener('click', async event => {
   }
 
 
-  if (a === 'dice-sample') {
-    const form = target.form, result = form.querySelector('.dice-sample');
-    target.disabled = true;
-    try {
-      const sample = await api('/api/dice/sample', {method: 'POST', body: JSON.stringify({sides: Number(form.elements.sampleSides.value)})});
-      result.innerHTML = '<strong>к' + sample.sides + ' · ' + sample.total + ' бросков</strong><p class="hint">Ожидаемо на грань — ' + (100/sample.sides).toFixed(1) + '%.</p>' +
-        '<dl class="facts">' + sample.counts.map((count,i) => '<div><dt>Грань ' + (i+1) + '</dt><dd>' + count + ' · ' + (100*count/sample.total).toFixed(1) + '%</dd></div>').join('') + '</dl>';
-    } catch (error) { result.textContent = error.message; }
-    finally { target.disabled = false; }
-    return;
-  }
   if (a === 'app-update') {
     if (state.busy) {
-      notify('Дождитесь завершения хода перед обновлением.');
+      notify(t('Дождитесь завершения хода перед обновлением.'));
       return;
     }
     if (!target.closest('dialog')) {
-      dialogBody('Обновление приложения', '<p id="update-status" role="status"></p>');
+      dialogBody(t('Обновление приложения'), '<p id="update-status" role="status"></p>');
     }
     const status = dialog.querySelector('#update-status');
     const form = dialog.querySelector('#settings-form');
     if (form?.dataset.edited) {
-      status.textContent = 'Сохраните изменения настроек перед обновлением.';
+      status.textContent = t('Сохраните изменения настроек перед обновлением.');
       return;
     }
     target.disabled = true;
     if (form) form.inert = true;
-    status.textContent = 'Проверяем обновления на GitHub…';
+    status.textContent = t('Проверяем обновления на GitHub…');
     try {
       const result = await api('/api/update', {method: 'POST', body: '{}'});
       if (!result.updated) {
-        status.textContent = 'У вас последняя версия · ' + result.version;
+        status.textContent = t('У вас последняя версия · ') + result.version;
         return;
       }
-      status.textContent = 'Обновление загружено. Перезапускаем игру…';
+      status.textContent = t('Обновление загружено. Перезапускаем игру…');
       for (let attempt = 0; attempt < 60; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 1000));
         const info = await api('/api/update', {signal: AbortSignal.timeout(2000)}).catch(() => null);
-        if (info?.failedRevision === result.revision) throw new Error('Новая версия не запустилась. Игра вернулась к предыдущей версии.');
+        if (info?.failedRevision === result.revision) throw new Error(t('Новая версия не запустилась. Игра вернулась к предыдущей версии.'));
         if (info?.revision === result.revision) {
           sessionStorage.setItem('sektor.updated', info.version);
           location.reload();
           return;
         }
       }
-      throw new Error('Сервер ещё не ответил. Обновите страницу или снова запустите игру.');
+      throw new Error(t('Сервер ещё не ответил. Обновите страницу или снова запустите игру.'));
     } catch (error) {
       showUpdateError(status, error);
     } finally {
@@ -647,8 +643,8 @@ document.addEventListener('click', async event => {
   if (a === 'delete-confirm') {
     const item = state.items.find(campaign => campaign.id === v);
     if (!item) return;
-    dialogBody('Удалить «' + item.title + '»?', '<p>Кампания, её герои и журнал будут удалены с этого устройства.</p>' +
-      '<p class="error" role="alert"></p><div class="actions end">' + btn('close', 'Отмена', 'secondary') + btn('delete-campaign', 'Удалить кампанию', 'danger-btn', '', v) + '</div>');
+    dialogBody(t('Удалить «') + item.title + '»?', '<p>' + t('Кампания, её герои и журнал будут удалены с этого устройства.') + '</p>' +
+      '<p class="error" role="alert"></p><div class="actions end">' + btn('close', t('Отмена'), 'secondary') + btn('delete-campaign', t('Удалить кампанию'), 'danger-btn', '', v) + '</div>');
     return;
   }
   if (a === 'delete-campaign') {
@@ -799,7 +795,7 @@ document.addEventListener('click', async event => {
   if (a === 'optimizeMemory') {
 
 
-    if (!window.confirm('Сжать обычные записи и удалить старую атмосферу? Важные и ручные записи сохранятся.')) return;
+    if (!window.confirm(t('Сжать обычные записи и удалить старую атмосферу? Важные и ручные записи сохранятся.'))) return;
 
 
     await send('optimizeMemory', {aggressive: false}, {scroll: false});
@@ -862,7 +858,7 @@ document.addEventListener('click', async event => {
   if (a === 'end-confirm') {
 
 
-    dialogBody('Завершить кампанию?', '<p class="small muted">Мир и журнал сохранятся в архиве. После завершения продолжить игру с преемником уже нельзя.</p><div class="actions end">' + btn('close', 'Отмена', 'secondary') + btn('end', 'Завершить', 'danger-btn') + '</div>');
+    dialogBody(t('Завершить кампанию?'), '<p class="small muted">' + t('Мир и журнал сохранятся в архиве. После завершения продолжить игру с преемником уже нельзя.') + '</p><div class="actions end">' + btn('close', t('Отмена'), 'secondary') + btn('end', t('Завершить'), 'danger-btn') + '</div>');
 
 
     return
@@ -919,12 +915,12 @@ document.addEventListener('input', event => {
 
 
   const f = event.target.form;
-  if (f?.id === 'settings-form' && event.target.name !== 'sampleSides') f.dataset.edited = '1';
+  if (f?.id === 'settings-form') f.dataset.edited = '1';
 
 
   if (f?.id === 'world-form') {
     localSet('world-draft', Object.fromEntries(new FormData(f)));
-    if (event.target.name === 'difficulty') f.querySelector('#difficulty-hint').textContent = difficultyHints[event.target.value];
+    if (event.target.name === 'difficulty') f.querySelector('#difficulty-hint').textContent = t(difficultyHints[event.target.value]);
   }
 
 
@@ -991,6 +987,7 @@ document.addEventListener('submit', async event => {
         memoryModel: val('memoryModel'),
 
         theme: val('theme'),
+        language: val('language'),
         recentPlayer: Number(val('recentPlayer')),
         recentSystem: Number(val('recentSystem')),
 
@@ -1013,7 +1010,7 @@ document.addEventListener('submit', async event => {
       render();
 
 
-      notify('Настройки сохранены.');
+      notify(t('Настройки сохранены.'));
 
 
       return
@@ -1072,7 +1069,7 @@ document.addEventListener('submit', async event => {
         patch.skills = names.map((n, i) => ({name: String(n).trim(), die: Number(dice[i])})).filter(s => s.name);
 
 
-        if (patch.skills.reduce((sum, s) => sum + (s.die - 6) / 2, 0) !== skillBudget(state.c.power)) throw new Error('Распределите все очки навыков (' + skillBudget(state.c.power) + ').')
+        if (patch.skills.reduce((sum, s) => sum + (s.die - 6) / 2, 0) !== skillBudget(state.c.power)) throw new Error(t('Распределите все очки навыков (') + skillBudget(state.c.power) + ').')
 
 
       }
@@ -1131,7 +1128,7 @@ document.addEventListener('submit', async event => {
         dialog.close();
 
 
-        notify('Запись сохранена.')
+        notify(t('Запись сохранена.'))
 
 
       }
@@ -1172,5 +1169,5 @@ window.addEventListener('hashchange', route); void route();
 const updatedVersion = sessionStorage.getItem('sektor.updated');
 if (updatedVersion) {
   sessionStorage.removeItem('sektor.updated');
-  notify('Приложение обновлено до версии ' + updatedVersion + '.');
+  notify(t('Приложение обновлено до версии ') + updatedVersion + '.');
 }

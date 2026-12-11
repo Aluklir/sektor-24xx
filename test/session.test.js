@@ -101,14 +101,19 @@ test('Игровой HTTP-цикл: скрытый сектор, объявле�
 
 test('Ключ сохраняется локально, отсутствует в публичных настройках, чужой источник отклонён', async t => {
   const dataDir = mkdtempSync(join(tmpdir(), 'sektor-settings-'));
-  const site = await serve(dataDir, testGM());
+  let site = await serve(dataDir, testGM());
   t.after(async () => { await site.close(); rmSync(dataDir, { recursive: true, force: true }); });
   const key = 'only-for-local-test';
-  const saved = await site.request('/api/settings', 'PATCH', { apiKey: key, contextBudget: 4200 });
+  assert.equal((await site.request('/api/settings')).data.language, 'ru');
+  assert.equal((await site.request('/api/settings', 'PATCH', {language: 'unknown'})).status, 400);
+  const saved = await site.request('/api/settings', 'PATCH', { apiKey: key, contextBudget: 4200, language: 'en' });
   assert.equal(saved.status, 200); assert.equal(saved.data.configured, true);
   assert.ok(!JSON.stringify(saved.data).includes(key));
+  await site.close();
+  site = await serve(dataDir, testGM());
   const publicSettings = await site.request('/api/settings');
   assert.equal(publicSettings.data.contextBudget, 4200);
+  assert.equal(publicSettings.data.language, 'en');
   assert.ok(!('apiKey' in publicSettings.data));
   assert.equal((await site.request('/api/settings', 'PATCH', { apiKey: '' }, { Origin: 'https://example.org' })).status, 403);
   assert.equal((await site.request('/api/campaigns')).data.length, 0);

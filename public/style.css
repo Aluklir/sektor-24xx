@@ -1682,7 +1682,7 @@ dialog .icon-button {
 .settings-label small { font-size: .8rem; color: var(--muted); }
 .settings-controls { display: grid; gap: 12px; padding: 1px 2px 16px; }
 .settings-controls .secondary { justify-self: start; }
-.settings-controls .dice-sample:empty, .settings-save .error:empty { display: none; }
+.settings-save .error:empty { display: none; }
 .settings-save {
   flex: none;
   padding: 10px 20px max(10px, env(safe-area-inset-bottom));
@@ -2164,7 +2164,6 @@ button:disabled:active {
 .tray-die canvas { display: block; width: clamp(60px, 18vw, 108px); max-width: 100%; height: auto; margin: 8px auto; }
 .tray-die { width: clamp(64px, 20vw, 130px); }
 .tray-pool { gap: clamp(6px, 2vw, 16px); }
-.dice-sample:empty { display: none; }
 
 :root[data-personal-image] body {
   background: linear-gradient(color-mix(in srgb, var(--bg) 42%, transparent), color-mix(in srgb, var(--bg) 42%, transparent)),
@@ -2198,3 +2197,7 @@ button:disabled:active {
 .archive-row .campaign-link { min-width: 0; flex: 1; }
 .archive-delete { color: var(--danger); flex-shrink: 0; }
 .turn-tools { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0 1rem .75rem; }
+
+.settings-language { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 12px; border-top: 1px solid var(--rule); }
+.settings-language span { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; }
+.settings-language select { width: auto; min-width: 8rem; }

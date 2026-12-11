@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Game } from './lib/game.js';
-import { dieSizes, rollDie } from './lib/dice.js';
 import { Store } from './lib/store.js';
 import { createAI } from './lib/ai.js';
 import { InputError, makeSettings } from './lib/settings.js';
@@ -43,7 +42,7 @@ function json(res, data, status = 200) {
 export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project, 'data'), env = process.env, ai, makeAI = createAI, restart, update = prepareUpdate } = {}) {
   const settings = makeSettings(resolve(dataDir), env);
   const store = new Store(join(resolve(dataDir), 'campaigns.sqlite'));
-  const game = new Game(store, ai || makeAI({ getSettings: settings.get }));
+  const game = new Game(store, ai || makeAI({ getSettings: settings.get }), { getLanguage: () => settings.get().language });
   let updating = false;
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -80,14 +79,6 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
         }
         return json(res, { ...result, version: metadata.version });
       }
-      if (path === '/api/dice/sample' && method === 'POST') {
-        const { sides } = await readBody(req);
-        if (!dieSizes.includes(sides)) throw new InputError('Выберите к4, к6, к8, к10 или к12.');
-        const counts = Array(sides).fill(0);
-        const total = 1200;
-        for (let i = 0; i < total; i++) counts[rollDie(sides) - 1]++;
-        return json(res, { sides, total, counts });
-      }
       if (path === '/api/settings') {
         if (method === 'GET') return json(res, settings.publicView());
         if (method === 'PATCH') return json(res, settings.update(await readBody(req)));
@@ -107,7 +98,7 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
         if (method === 'GET' && !operation) return json(res, game.get(id));
         if (method === 'GET' && operation === 'export') {
           const exported = game.export(id);
-          res.setHeader('Content-Disposition', 'attachment; filename="alto-' + id + '.json"');
+          res.setHeader('Content-Disposition', 'attachment; filename="sector-' + id + '.json"');
           return json(res, exported);
         }
         if (method === 'POST' && operation === 'commands') return json(res, await game.command(id, await readBody(req)));
@@ -145,7 +136,7 @@ function serve() {
     if (process.connected) process.disconnect();
   });
   server.listen(port, '127.0.0.1', () => {
-    console.log('Alto · версия ' + metadata.version + '\nОткройте в браузере телефона: http://127.0.0.1:' + port + '\nОстановка: Ctrl+C');
+    console.log('Sector · версия ' + metadata.version + '\nОткройте в браузере телефона: http://127.0.0.1:' + port + '\nОстановка: Ctrl+C');
     process.send('ready');
   });
   const stop = () => { if (server.listening) server.close(); if (process.connected) process.disconnect(); };

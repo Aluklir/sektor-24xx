@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import { e } from './ui.js';
 import { drawDie, facing } from './polyhedra.js';
 
@@ -45,17 +46,17 @@ function paint(now) {
     drawDie(canvas,sides,angles,colors,winner ? roll.best : null);
   });
   if (settling && progress === 1) {
-    const names = {success:'Успех', complication:'Осложнение', catastrophe:'Катастрофа'};
+    const names = {success:t('Успех'), complication:t('Осложнение'), catastrophe:t('Катастрофа')};
     tray.querySelector('.tray-title').textContent = names[roll.outcome] + ' · ' + roll.best;
-    dice.forEach(({caption}, i) => {const d = roll.dice[i]; caption.textContent = d.label + ' · к' + d.sides + ' = ' + d.value;});
+    dice.forEach(({caption}, i) => {const d = roll.dice[i]; caption.textContent = d.label + t(' · к') + d.sides + ' = ' + d.value;});
     timeout = setTimeout(clearThrow, 2600);
   } else if (!reduced || roll) frame = requestAnimationFrame(paint);
 }
 
 export function beginThrow(pool, requestId) {
   clearThrow();
-  tray.innerHTML = '<strong class="tray-title">Бросок</strong><div class="tray-pool">' + pool.map(die =>
-    '<div class="tray-die"><canvas width="240" height="240" aria-hidden="true"></canvas><small>к' + e(die.sides) + '</small></div>'
+  tray.innerHTML = '<strong class="tray-title">' + t('Бросок') + '</strong><div class="tray-pool">' + pool.map(die =>
+    '<div class="tray-die"><canvas width="240" height="240" aria-hidden="true"></canvas><small>' + t('к') + e(die.sides) + '</small></div>'
   ).join('') + '</div>';
   tray.hidden = false;
   const dice = [...tray.querySelectorAll('.tray-die')].map((el,i) => ({
