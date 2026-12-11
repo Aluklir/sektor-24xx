@@ -9,7 +9,7 @@ import { buildApp } from '../server.js';
 
 const hero = {
   name: 'Лада', origin: 'Речной квартал', specialty: 'Курьер',
-  traits: ['Узнаёт лодки по звуку'], skills: [{ name: 'Связи', die: 10 }, { name: 'Лазание', die: 8 }],
+  appearance: 'Шрам над бровью', traits: ['Узнаёт лодки по звуку'], skills: [{ name: 'Связи', die: 10 }, { name: 'Лазание', die: 8 }],
   gear: [{ name: 'Кожаный ранец', protect: true }], credits: 2, injuries: []
 };
 
@@ -74,6 +74,8 @@ test('Игровой HTTP-цикл: скрытый сектор, объявле�
   assert.equal((await cmd('draft', { draft: hero })).status, 200);
   assert.equal((await cmd('start')).status, 200);
   assert.equal(c.status, 'active');
+  assert.equal(c.hero.appearance, hero.appearance);
+  assert.deepEqual(c.hero.traits, hero.traits);
   assert.ok(!JSON.stringify(c.map).includes('tunnel'));
   assert.equal((await cmd('act', { text: 'Расспрашиваю лодочника.' })).status, 200);
   assert.equal(c.pending.stage, 'risk');

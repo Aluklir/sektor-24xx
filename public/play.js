@@ -293,7 +293,7 @@ export function sheet(c) {
 
 
 
-    + '</p></section>'
+    + '</p>' + (h.appearance ? facts({[t('Внешность')]:h.appearance}) : '') + '</section>'
 
 
 
@@ -314,7 +314,7 @@ export function sheet(c) {
 
 
 
-    + card(t('Черты и ресурсы'), '<div class="tag-list">' + (h.traits || []).map(t => tag(t)).join('') + '</div>' + facts({[t('Средства')]: String(h.credits) + t(' кр.')}))
+    + card(t(h.traits?.length ? 'Черты и ресурсы' : 'Средства'), '<div class="tag-list">' + (h.traits || []).map(t => tag(t)).join('') + '</div>' + facts({[t('Средства')]: String(h.credits) + t(' кр.')}))
 
 
 

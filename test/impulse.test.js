@@ -30,10 +30,11 @@ test('Impulse biography, retry, NPC continuity, hidden state, advancement and un
   const game = new Game(store,ai,{drawImpulse:() => {rolls++; return 'criticalFailure';}});
   let c = game.create({system:'impulse',difficulty:'medium',world:'Orbital',goal:'Find the scout'});
   const cmd = async (type,data={}) => c = await game.command(c.id,{type,revision:c.rev,...data});
-  await cmd('profile',{draft:{name:'Ada',origin:'Station medic'}});
-  assert.match(impulseWizard(c,false),/impulse-start/);
-  await cmd('start',{draft:{stats:{body:5,agility:3,mind:6}}});
+  await cmd('profile',{draft:{name:'Ada',origin:'Station medic',appearance:'Green eyes'}});
+  assert.match(impulseWizard(c,false),/Green eyes/);
+  await cmd('start',{draft:{appearance:'Silver hair',stats:{body:5,agility:3,mind:6}}});
   assert.equal(c.hero.hp,13);
+  assert.match(impulseSheet(c),/Silver hair/);
   await assert.rejects(cmd('act',{text:'Listen for the scout'}),/offline/);
   c = game.get(c.id);
   assert.equal(c.pending.stage,'resolution');

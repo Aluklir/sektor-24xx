@@ -1,5 +1,7 @@
 // English equivalents of built-in interface strings.
 export const english = {
+  "Внешность": "Physical appearance",
+  "Например, короткие седые волосы и шрам над бровью": "For example, short gray hair and a scar above one eyebrow",
   "Биография героя": "Character background",
   "Пересмотреть по биографии": "Revise from background",
   "Предложить характеристики": "Suggest attributes",

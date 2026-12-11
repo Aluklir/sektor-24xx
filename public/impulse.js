@@ -1,5 +1,5 @@
 import {t, errorText} from './i18n.js';
-import {e, field, btn, submit, facts} from './ui.js';
+import {appearanceField, e, field, btn, submit, facts} from './ui.js';
 
 const labels = {body:'Тело', agility:'Ловкость', mind:'Разум'};
 const stats = Object.entries(labels);
@@ -17,6 +17,7 @@ export function impulseWizard(c, busy) {
   return '<section class="panel fields"><h2>' + t('Создание героя') + ' · Impulse</h2><form id="impulse-bio" class="fields">' +
     field('name',t('Имя'),{required:true,max:100,value:d.name}) +
     field('origin',t('Биография героя'),{area:true,required:true,max:1800,value:d.origin,rows:4}) +
+    appearanceField(d.appearance) +
     submit(t(d.stats ? 'Пересмотреть по биографии' : 'Предложить характеристики')) + '</form>' +
     (d.stats ? '<form id="impulse-start" class="fields"><p>' + e(d.explanation) + '</p>' +
       stats.map(([key,label]) => field(key,t(label),{type:'number',required:true,min:1,high:10,value:d.stats[key]})).join('') +
@@ -24,7 +25,7 @@ export function impulseWizard(c, busy) {
 }
 export function impulseSheet(c) {
   const h = c.hero;
-  return '<div class="sheet-grid">' + card(h.name, '<p>' + e(h.origin) + '</p>' + meter('HP',h.hp,h.maxHp) +
+  return '<div class="sheet-grid">' + card(h.name, '<p>' + e(h.origin) + '</p>' + (h.appearance ? facts({[t('Внешность')]:h.appearance}) : '') + meter('HP',h.hp,h.maxHp) +
     facts(Object.fromEntries(stats.map(([key,label]) => [t(label),h.stats[key] + '/10 · ' + tier(h.stats[key])]))) + list(h.talents)) +
     h.resources.map(r => card(r.name, meter(r.name,r.value,r.max) + '<p>' + e(r.recovery) + '</p>' +
       list(r.abilities.map(a => a.name + ' · ' + a.cost)))).join('') +

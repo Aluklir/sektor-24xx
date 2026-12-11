@@ -1,6 +1,6 @@
 import {errorText, t} from './i18n.js';
 import {powers, difficulties, difficultyHints, impulseHints, skillBudget} from './campaign-options.js';
-import {e, icon, btn, field, submit, heading, localGet, message, prettyTime, stages, facts} from './ui.js';
+import {appearanceField, e, icon, btn, field, submit, heading, localGet, message, prettyTime, stages, facts} from './ui.js';
 
 export function header() {
 
@@ -209,7 +209,6 @@ export function archivePage(items, settings) {
     + footer()
 }
 
-export const toLines = xs => (xs || []).join(String.fromCharCode(10));
 export function draftStep(d) {
 
 
@@ -227,7 +226,7 @@ export function draftStep(d) {
 export function draftAnswers(d) {
 
 
-  return [d.name, [d.origin, d.specialty].filter(Boolean).join(' · '), (d.skills || []).map(s => s.name + ' d' + s.die).join(', '), [...(d.traits || []), ...(d.gear || []).map(g => g.name)].filter(Boolean).join(', ')]
+  return [d.name, [d.origin, d.specialty].filter(Boolean).join(' · '), (d.skills || []).map(s => s.name + ' d' + s.die).join(', '), d.appearance, (d.gear || []).map(g => g.name).join(', ')]
 }
 function skillRow(skill = {}, i) {
 
@@ -276,29 +275,11 @@ export function wizard(c, s, step, busy) {
 
 
 
-  if (step === 3) fields = '<div class="fields">' + field('traits', t('Черты'), {
-
-
-    area: true,
-
-
-    optional: true,
-
-
-    max: 700,
-
-
-    value: toLines(d.traits),
-
-
-    placeholder: t('По одной черте в строке')
-
-
-  }) + '<div><span class="field-label">' + t('Стартовое снаряжение') + '</span><div class="hint">' + t('До трёх предметов, включая средство связи. На старте 2 кредита.') + '</div></div>' + [0, 1, 2].map(i => gearRow(d.gear?.[i] || {protect: true}, i)).join('') + '</div>';
+  if (step === 3) fields = '<div class="fields">' + appearanceField(d.appearance) + '<div><span class="field-label">' + t('Стартовое снаряжение') + '</span><div class="hint">' + t('До трёх предметов, включая средство связи. На старте 2 кредита.') + '</div></div>' + [0, 1, 2].map(i => gearRow(d.gear?.[i] || {protect: true}, i)).join('') + '</div>';
 
 
 
-  const review = step === 4 ? facts(Object.fromEntries([t('Имя'), t('Происхождение и специализация'), t('Навыки'), t('Черты и вещи')].map((label, i) => [label, answers[i] || '—']))) : '';
+  const review = step === 4 ? facts(Object.fromEntries([t('Имя'), t('Происхождение и специализация'), t('Навыки'), t('Внешность'), t('Стартовое снаряжение')].map((label, i) => [label, answers[i] || '—']))) : '';
 
 
 

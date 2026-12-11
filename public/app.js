@@ -1046,11 +1046,11 @@ document.addEventListener('submit', async event => {
 
 
     if (f.id === 'impulse-bio') {
-      await send('profile', {draft:{name:val('name'),origin:val('origin')}});
+      await send('profile', {draft:{name:val('name'),origin:val('origin'),appearance:val('appearance')}});
       return;
     }
     if (f.id === 'impulse-start') {
-      await send('start', {draft:{stats:Object.fromEntries(['body','agility','mind'].map(k => [k, Number(val(k))]))}});
+      await send('start', {draft:{appearance:document.querySelector('#impulse-bio').elements.appearance.value,stats:Object.fromEntries(['body','agility','mind'].map(k => [k, Number(val(k))]))}});
       return;
     }
     if (f.id === 'wizard-form') {
@@ -1092,7 +1092,7 @@ document.addEventListener('submit', async event => {
       if (step === 3) {
 
 
-        patch.traits = val('traits').split(String.fromCharCode(10)).map(s => s.trim()).filter(Boolean);
+        patch.appearance = val('appearance');
 
 
         patch.gear = data.getAll('gearName').map((n, i) => ({name: String(n).trim(), protect: data.has('gearProtect' + i)})).filter(g => g.name)

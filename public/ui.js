@@ -178,6 +178,11 @@ export function btn(action, name, style = 'secondary', glyph = '', value = '') {
 
   return '<button type="button" class="' + style + '" data-action="' + e(action) + '" data-value="' + e(value) + '">' + (glyph ? icon(glyph) : '') + e(name) + '</button>'
 }
+export function appearanceField(value) {
+  return field('appearance', t('Внешность'), {area:true, optional:true, max:1200, rows:3, value,
+    placeholder:t('Например, короткие седые волосы и шрам над бровью')});
+}
+
 export function field(name, label, opts = {}) {
 
 
