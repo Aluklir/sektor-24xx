@@ -182,6 +182,9 @@ export function appearanceField(value) {
   return field('appearance', t('Внешность'), {area:true, optional:true, max:1200, rows:3, value,
     placeholder:t('Например, короткие седые волосы и шрам над бровью')});
 }
+export function sheetAppearance(value) {
+  return value ? '<dl class="sheet-appearance"><dt>' + t('Внешность') + '</dt><dd>' + e(value) + '</dd></dl>' : '';
+}
 
 export function field(name, label, opts = {}) {
 

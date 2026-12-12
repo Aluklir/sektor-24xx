@@ -2,7 +2,7 @@ import {impulseSheet} from './impulse.js';
 import {errorText, t} from './i18n.js';
 import {powers, difficulties} from './campaign-options.js';
 import {encounterStrip, survivalCard} from './encounter.js';
-import {e, icon, btn, submit, heading, stages, facts, localGet} from './ui.js';
+import {e, icon, btn, submit, heading, stages, facts, sheetAppearance, localGet} from './ui.js';
 import {renderMarkdown} from './markdown.js';
 
 const tag = (text, cls = '') => '<span class="tag ' + cls + '">' + e(text) + '</span>';
@@ -128,7 +128,7 @@ function chatControls(c, state) {
 
 
 
-    + btn('refresh', t('Обновить'), 'secondary')
+    + (p.error ? '' : btn('refresh', t('Обновить'), 'secondary'))
 
 
 
@@ -293,7 +293,7 @@ export function sheet(c) {
 
 
 
-    + '</p>' + (h.appearance ? facts({[t('Внешность')]:h.appearance}) : '') + '</section>'
+    + '</p>' + sheetAppearance(h.appearance) + '</section>'
 
 
 

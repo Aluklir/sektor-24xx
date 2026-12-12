@@ -1335,7 +1335,24 @@ input[type=checkbox] {
 }
 
 .sheet-card {
+  min-width: 0;
   padding: 18px
+}
+
+.sheet-card progress {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+.sheet-appearance {
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+
+.sheet-appearance dt {
+  font-size: .83rem;
+  color: var(--muted);
 }
 
 .sheet-card.wide {
@@ -2054,6 +2071,7 @@ button:disabled:active {
   }
 
   .sheet-grid {
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px
   }
 
@@ -2120,9 +2138,6 @@ button:disabled:active {
     width: 6px
   }
 
-  .sheet-grid {
-    grid-template-columns: 1fr
-  }
 }
 
 @media(prefers-reduced-motion:reduce) {

@@ -17,10 +17,12 @@ test('Impulse biography, retry, NPC continuity, hidden state, advancement and un
     assert.doesNotMatch(pack.messages[0].content, /d12/);
     const replies = {
       profile:{kind:'profile',stats:{body:4,agility:3,mind:6},talents:['Telepathy'],explanation:'A trained medic.'},
-      opening:{kind:'scene',text:'You hear a signal.',impulse:{resources:[{name:'Psi',max:6,recovery:'Meditate'}],
+      opening:{kind:'scene',text:'You hear a signal.',map:{id:'station',sectors:[{id:'p6',name:'Service hatch',visible:false}]},
+        impulse:{resources:[{name:'Psi',max:6,recovery:'Meditate'}],
         abilities:[{resource:'Psi',name:'Listen',cost:2}],equipment:[{name:'Vest',armor:2,coverage:'chest'}]}},
       action:{kind:'risk',text:'Danger',risk:{stakes:'Detection',severe:true,safeguard:'A familiar voice'}},
-      resolution:{kind:'scene',text:'A friend hears you.',impulse:{uses:[{resource:'Psi',name:'Listen'}],hit:{base:4,armor:'Vest'},
+      resolution:{kind:'scene',text:'A friend hears you.',map:{id:'station',sectors:[{id:'p6',name:'New hatch',visible:true}]},
+        impulse:{uses:[{resource:'Psi',name:'Listen'}],hit:{base:4,armor:'Vest'},
         opponents:[{name:'Watcher',max:8,damage:2,condition:'limps'}],rescued:true,growth:{stat:'mind',reason:'Training'},
         goal:'Locate the scout'}}
     };
@@ -40,6 +42,8 @@ test('Impulse biography, retry, NPC continuity, hidden state, advancement and un
   assert.equal(c.pending.stage,'resolution');
   assert.equal(c.hero.resources[0].value,6);
   await cmd('retry');
+  assert.equal(c.pending,null);
+  assert.equal(c.map.sectors.find(s => s.id === 'p6').name,'Service hatch');
   assert.equal(rolls,1);
   assert.equal(c.hero.resources[0].value,4);
   assert.equal(c.hero.hp,11);

@@ -16,7 +16,7 @@ const dangerous = { kind:'risk', text:'Лёд может проломиться.
 const world = { title:'Кампания', world:'Северный город', goal:'Найти свидетеля' };
 const run = (game, c, type, fields = {}) => game.command(c.id, {revision:c.rev,requestId:randomUUID(),type,...fields});
 
-test('discovery reveals the pre-existing secret, and hidden rewrites roll back the entire turn', async t => {
+test('discovery completes in one turn using the stored secret and its original connections', async t => {
   const store = new Store(':memory:');
   t.after(() => store.close());
   let change;
@@ -27,13 +27,19 @@ test('discovery reveals the pre-existing secret, and hidden rewrites roll back t
     }
   });
   let c = await run(game, game.create(world), 'start', { draft });
-  change = { id: 'station', sectors: [{ id: 'p6', name: 'Совсем другая тайна', visible: true }] };
-  await assert.rejects(run(game, c, 'act', { text: 'Осмотреть нишу.' }), /скрытый сектор/);
-  c = game.get(c.id);
   assert.ok(c.map.sectors.every(s => s.id !== 'p6'));
-  change = { id: 'station', reveal: ['p6'] };
-  c = await run(game, c, 'retry');
-  assert.equal(c.map.sectors.find(s => s.id === 'p6').description, 'Обход под путями');
+  const saved = store.read(c.id).maps[0].sectors.find(s => s.id === 'p6');
+  change = {id:'station', sectors:[
+    {id:'p6', name:'Совсем другая тайна', description:'Иное место', links:['p1']},
+    {id:'p1', links:['p6'], description:'На полу свежие следы.'},
+  ], reveal:['p6'], currentSectorId:'p6'};
+  c = await run(game, c, 'act', {text:'Осмотреть нишу.'});
+  assert.equal(c.pending, null);
+  assert.equal(c.map.currentSectorId, 'p6');
+  const discovered = store.read(c.id).maps[0].sectors.find(s => s.id === 'p6');
+  for (const key of ['name','description','links']) assert.deepEqual(discovered[key], saved[key]);
+  assert.equal(c.map.sectors.find(s => s.id === 'p1').description, 'На полу свежие следы.');
+  assert.ok(!c.map.sectors.find(s => s.id === 'p1').links.includes('p6'));
   change = { id: 'station', sectors: [{ id: 'p6', description: 'Проход освещён.' }] };
   c = await run(game, c, 'act', { text: 'Зажечь фонарь.' });
   assert.equal(c.map.sectors.find(s => s.id === 'p6').description, 'Проход освещён.');

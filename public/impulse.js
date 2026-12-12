@@ -1,5 +1,5 @@
 import {t, errorText} from './i18n.js';
-import {appearanceField, e, field, btn, submit, facts} from './ui.js';
+import {appearanceField, sheetAppearance, e, field, btn, submit, facts} from './ui.js';
 
 const labels = {body:'Тело', agility:'Ловкость', mind:'Разум'};
 const stats = Object.entries(labels);
@@ -25,7 +25,7 @@ export function impulseWizard(c, busy) {
 }
 export function impulseSheet(c) {
   const h = c.hero;
-  return '<div class="sheet-grid">' + card(h.name, '<p>' + e(h.origin) + '</p>' + (h.appearance ? facts({[t('Внешность')]:h.appearance}) : '') + meter('HP',h.hp,h.maxHp) +
+  return '<div class="sheet-grid">' + card(h.name, '<p>' + e(h.origin) + '</p>' + sheetAppearance(h.appearance) + meter('HP',h.hp,h.maxHp) +
     facts(Object.fromEntries(stats.map(([key,label]) => [t(label),h.stats[key] + '/10 · ' + tier(h.stats[key])]))) + list(h.talents)) +
     h.resources.map(r => card(r.name, meter(r.name,r.value,r.max) + '<p>' + e(r.recovery) + '</p>' +
       list(r.abilities.map(a => a.name + ' · ' + a.cost)))).join('') +

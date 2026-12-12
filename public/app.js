@@ -1,5 +1,5 @@
 import {impulseWizard} from './impulse.js';
-import {setLanguage, t} from './i18n.js';
+import {errorText, setLanguage, t} from './i18n.js';
 import {difficultyHints, impulseHints, powers, skillBudget} from './campaign-options.js';
 import {settingsPanel} from './settings-panel.js';
 import {applyTheme} from './theme.js';
@@ -515,7 +515,9 @@ async function send(type, args = {}, opts = {}) {
     } catch { if (type === 'roll' && !previewedRoll) finishThrow(null, requestId); }
 
 
-    if (opts.modal) dialogError(error.message); else notify(error.message)
+    if (opts.modal) dialogError(error.message);
+    else if (!(state.page === 'campaign' && state.view === 'chat' && state.c?.id === id &&
+        state.c.pending?.error && errorText(state.c.pending.error) === error.message)) notify(error.message);
 
 
   }
