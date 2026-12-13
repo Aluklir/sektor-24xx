@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { Store } from '../lib/store.js';
 import { Game } from '../lib/game.js';
 import { turnContext } from '../lib/context.js';
+import { updateAtlas, shownMap } from '../lib/atlas.js';
 
 const draft = { name:'Лада', specialty:'Следопыт', origin:'Слобода', skills:[{name:'Следопытство',die:12}], gear:[{name:'Плащ'}] };
 const openReply = {kind:'scene',text:'Вам видны станция и сторожка.',
@@ -15,6 +16,29 @@ const dangerous = { kind:'risk', text:'Лёд может проломиться.
   risk:{stakes:'Смерть на 1–2, ранение на 3–4.', skill:'Следопытство', ally:'Проводник',allyDie:8,hindered:true,advantage:true,hit:true,lethal:true} };
 const world = { title:'Кампания', world:'Северный город', goal:'Найти свидетеля' };
 const run = (game, c, type, fields = {}) => game.command(c.id, {revision:c.rev,requestId:randomUUID(),type,...fields});
+
+test('a growing location keeps passages, hidden facts and a bounded local context', () => {
+  const campaign = {...world,id:'map',maps:[],messages:[],hero:draft};
+  updateAtlas(campaign,openReply.map,true);
+  updateAtlas(campaign,{currentSectorId:'annex',sectors:[{id:'annex',name:'Пристройка'}]});
+  assert.deepEqual(shownMap(campaign).sectors.find(s => s.id === 'annex').links,['p1']);
+  updateAtlas(campaign,{sectors:[{id:'attic',name:'Чердак',links:['annex'],visible:false}]});
+  assert.ok(!JSON.stringify(shownMap(campaign)).includes('attic'));
+  updateAtlas(campaign,{reveal:['attic'],currentSectorId:'attic'});
+  assert.deepEqual(shownMap(campaign).sectors.find(s => s.id === 'attic').links,['annex']);
+  for (let i=0;i<120;i++) {
+    const id = 'room'+i;
+    updateAtlas(campaign,{currentSectorId:id,sectors:[{id,name:'Зал '+i,description:'Старинный зал. '.repeat(20)}]});
+  }
+  const pack = turnContext(campaign,'action',4500);
+  const {location} = JSON.parse(pack.messages[1].content);
+  assert.equal(location.partial,true);
+  assert.ok(pack.estimatedInput <= 4500);
+  assert.ok(location.sectors.some(s => s.id === 'room119'));
+  assert.ok(location.sectors.some(s => s.id === 'room118'));
+  assert.equal(shownMap(campaign).sectors.length,125);
+  assert.equal(campaign.maps[0].sectors.find(s => s.id === 'p6').description,'Обход под путями');
+});
 
 test('discovery completes in one turn using the stored secret and its original connections', async t => {
   const store = new Store(':memory:');
@@ -45,6 +69,27 @@ test('discovery completes in one turn using the stored secret and its original c
   assert.equal(c.map.sectors.find(s => s.id === 'p6').description, 'Проход освещён.');
 });
 function oneReply(reply) { return {reply,usage:{prompt:12,completion:4}}; }
+
+test('a saved map expansion error can resume after upgrade without duplicating the action', async t => {
+  const store = new Store(':memory:');
+  t.after(() => store.close());
+  const oldError = 'Ведущий попытался добавить сектор в уже установленный план.';
+  const old = new Game(store,{async turn(c,mode) {
+    if (mode === 'opening') return oneReply(openReply);
+    throw new Error(oldError);
+  }});
+  const c = await run(old,old.create(world),'start',{draft});
+  await assert.rejects(run(old,c,'act',{text:'Осматриваю люк.'}),/добавить сектор/);
+  const game = new Game(store,{async turn() {
+    return oneReply({kind:'scene',text:'За люком виден туннель.',map:{sectors:[{id:'shaft',name:'Шахта',visible:true,links:['p1']}]}});
+  }});
+  const pending = game.get(c.id);
+  assert.doesNotMatch(pending.pending.error,/добавить сектор/);
+  const done = await run(game,pending,'retry');
+  assert.equal(done.pending,null);
+  assert.equal(done.messages.filter(m => m.role === 'player').length,1);
+  assert.ok(done.map.sectors.find(s => s.id === 'p1').links.includes('shaft'));
+});
 
 test('opening harm reaches the sheet, only the GM applies later recovery', async t => {
   const store = new Store(':memory:');

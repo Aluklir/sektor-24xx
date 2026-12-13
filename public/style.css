@@ -841,6 +841,8 @@ p,
 }
 
 .facts dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--muted)
 }
 
@@ -872,6 +874,14 @@ p,
 .fields {
   display: grid;
   gap: 19px
+}
+
+.field[hidden] {
+  display: none;
+}
+
+.setting-grid:has([name=power]:disabled) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .field {

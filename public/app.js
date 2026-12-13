@@ -1,6 +1,6 @@
-import {impulseWizard} from './impulse.js';
+import {impulseWizard, readStats, statsEditor} from './impulse.js';
 import {errorText, setLanguage, t} from './i18n.js';
-import {difficultyHints, impulseHints, powers, skillBudget} from './campaign-options.js';
+import {difficultyHints, impulseHints, skillBudget} from './campaign-options.js';
 import {settingsPanel} from './settings-panel.js';
 import {applyTheme} from './theme.js';
 import {beginThrow, finishThrow, clearThrow} from './dice.js';
@@ -582,6 +582,10 @@ document.addEventListener('click', async event => {
 
 
   const a = target.dataset.action, v = target.dataset.value || '';
+  if (a === 'edit-stats') {
+    if (!state.busy && state.c?.system === 'impulse' && !state.c.pending) dialogBody(t('Характеристики'),statsEditor(state.c.hero));
+    return;
+  }
   if (a === 'developer-open' || a === 'developer-lock') {
     if (!state.settings?.developer || state.busy) return;
     target.disabled = true;
@@ -954,13 +958,11 @@ document.addEventListener('input', event => {
 
 
   if (f?.id === 'world-form') {
-    localSet('world-draft', Object.fromEntries(new FormData(f)));
     const impulse = f.elements.system.value === 'impulse';
     f.querySelector('#difficulty-hint').textContent = t((impulse ? impulseHints : difficultyHints)[f.elements.difficulty.value]);
-    if (event.target.name === 'system') for (const option of f.elements.power.options) {
-      const p = powers[option.value];
-      option.textContent = t(p.name) + (impulse ? '' : ' · ' + p.points + t(' очк.'));
-    }
+    f.elements.power.disabled = impulse;
+    f.elements.power.closest('label').hidden = impulse;
+    localSet('world-draft', Object.fromEntries(new FormData(f)));
   }
 
 
@@ -1086,11 +1088,22 @@ document.addEventListener('submit', async event => {
 
 
     if (f.id === 'impulse-bio') {
-      await send('profile', {draft:{name:val('name'),origin:val('origin'),appearance:val('appearance')}});
+      await send('profile', {draft:Object.fromEntries(data)});
       return;
     }
     if (f.id === 'impulse-start') {
-      await send('start', {draft:{appearance:document.querySelector('#impulse-bio').elements.appearance.value,stats:Object.fromEntries(['body','agility','mind'].map(k => [k, Number(val(k))]))}});
+      const bio = document.querySelector('#impulse-bio');
+      if (!bio.reportValidity()) return;
+      const draft = Object.fromEntries(new FormData(bio));
+      try { draft.stats = readStats(val('stats'),state.c.draft.stats); }
+      catch (error) { f.querySelector('.error').textContent = error.message; return; }
+      draft.maxHp = Number(val('maxHp'));
+      await send('start', {draft});
+      return;
+    }
+    if (f.id === 'impulse-stats') {
+      const stats = readStats(val('stats'),state.c.hero.stats);
+      if (await send('editStats', {stats,statNotes:val('statNotes')}, {renderBusy:false,modal:true,scroll:false})) dialog.close();
       return;
     }
     if (f.id === 'wizard-form') {

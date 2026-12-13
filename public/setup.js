@@ -46,8 +46,8 @@ export function settingsInfo(s) {
 
   return '<div class="side-title">' + icon('pulse') + '<h3>' + t('Подключение') + '</h3></div>' + facts({[t('Провайдер')]: 'rout.my', [t('API-ключ')]: s?.configured ? t('Сохранён') : t('Не задан')}) + btn('settings', s?.configured ? t('Настройки моделей') : t('Настроить подключение'), 'text-btn', 'settings', 'models')
 }
-function selectField(name, label, options, current) {
-  return '<label class="field"><span>' + e(label) + '</span><select name="' + name + '">' +
+function selectField(name, label, options, current, hidden = false) {
+  return '<label class="field"' + (hidden ? ' hidden' : '') + '><span>' + e(label) + '</span><select name="' + name + '"' + (hidden ? ' disabled' : '') + '>' +
     Object.entries(options).map(([id, title]) => '<option value="' + id + '"' +
       (current === id ? ' selected' : '') + '>' + e(t(title)) + '</option>').join('') + '</select></label>';
 }
@@ -102,7 +102,7 @@ export function worldPage(settings) {
 
     + selectField('system', t('Игровая система'), {'24xx':'24XX', impulse:'Impulse'}, d.system || '24xx')
     + '<div class="setting-grid">' + selectField('difficulty', t('Сложность'), difficulties, d.difficulty || 'medium')
-    + selectField('power', t('Сила героя'), Object.fromEntries(Object.entries(powers).map(([id, p]) => [id, impulse ? t(p.name) : t(p.name) + ' · ' + p.points + t(' очк.')])), d.power || 'novice') + '</div>'
+    + selectField('power', t('Сила героя'), Object.fromEntries(Object.entries(powers).map(([id, p]) => [id, t(p.name) + ' · ' + p.points + t(' очк.')])), d.power || 'novice', impulse) + '</div>'
     + '<p class="hint" id="difficulty-hint" aria-live="polite">' + e(t((impulse ? impulseHints : difficultyHints)[d.difficulty || 'medium'])) + '</p>'
     + '<details class="options"'
 

@@ -336,7 +336,8 @@ export function gameSide(c) {
 
 
 
-    + facts({[t('Персонаж')]: hero?.name || '—', [t('Локация')]: c.map?.name || '—', [t('Сложность')]: t(difficulties[c.difficulty || 'hard']), [t('Старт')]: t(powers[c.power || 'novice'].name)})
+    + facts({[t('Персонаж')]: hero?.name || '—', [t('Локация')]: c.map?.name || '—', [t('Сложность')]: t(difficulties[c.difficulty || 'hard']),
+      ...(c.system !== 'impulse' && {[t('Старт')]: t(powers[c.power || 'novice'].name)})})
 
 
 
@@ -392,7 +393,12 @@ export function drawMap(canvas, sectors) {
 
 
 
-  const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const expanded = sectors.length > 6 || sectors.some(s => !Number.isFinite(s.x) || !Number.isFinite(s.y));
+  const columns = Math.max(1, Math.min(Math.ceil(Math.sqrt(sectors.length)), Math.floor(w / 58)));
+  const rows = Math.ceil(sectors.length / columns);
+  canvas.style.minHeight = expanded ? (rows * 50 + 16) + 'px' : '';
+  const h = canvas.clientHeight;
 
 
 
@@ -483,15 +489,10 @@ export function drawMap(canvas, sectors) {
 
 
 
-    const a = 2 * Math.PI * i / sectors.length - Math.PI / 2;
-
-
-
-    let x = Number.isFinite(s.x) ? s.x / 100 : .5 + .4 * Math.cos(a);
-
-
-
-    let y = Number.isFinite(s.y) ? s.y / 100 : .5 + .4 * Math.sin(a);
+    const row = Math.floor(i / columns);
+    const col = row % 2 ? columns - 1 - i % columns : i % columns;
+    let x = expanded ? (col + .5) / columns : s.x / 100;
+    let y = expanded ? (row + .5) / rows : s.y / 100;
 
 
 

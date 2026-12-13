@@ -5,7 +5,59 @@ import {Game} from '../lib/game.js';
 import {backup, restore} from '../lib/backup.js';
 import {beginImpulse, impulseEffects, impulseOutcome} from '../lib/impulse.js';
 import {turnContext} from '../lib/context.js';
-import {impulseSheet, impulseWizard} from '../public/impulse.js';
+import {impulseSheet, impulseWizard, readStats} from '../public/impulse.js';
+
+test('Impulse keeps world-specific stats across editing, expansion, backup and undo', async t => {
+  const store = new Store(':memory:');
+  const copy = new Store(':memory:');
+  t.after(() => {store.close(); copy.close();});
+  const seen = [];
+  const ai = {async turn(c,mode) {
+    seen.push(JSON.parse(turnContext(c,mode).messages[1].content));
+    if (mode === 'profile') return {reply:{kind:'profile',stats:{Уровень:6,Опыт:1200},maxHp:240,talents:['Чтение рун']}};
+    if (mode === 'opening') return {reply:{kind:'scene',text:'Площадь',impulse:{},map:{id:'city',sectors:[
+      {id:'square',name:'Площадь',visible:true,links:['inn','vault']},
+      {id:'inn',name:'Таверна',visible:true},{id:'vault',name:'Тайник',visible:false}]}}};
+    return {reply:{kind:'scene',text:'За люком лестница.',map:{currentSectorId:'stairs',sectors:[
+      {id:'square',links:['stairs']},{id:'stairs',name:'Лестница'},{id:'cellar',name:'Погреб',links:['stairs'],visible:false}]},
+      impulse:{statChanges:[{stat:'опыт',delta:125,reason:'Открытие'},{stat:'Шанс крита, %',delta:0.2,reason:'Награда'}]}}};
+  }};
+  const game = new Game(store,ai);
+  let c = game.create({system:'impulse',power:'novice',world:'ЛитРПГ',goal:'Открыть люк'});
+  const cmd = async (type,data={}) => c = await game.command(c.id,{type,revision:c.rev,...data});
+  await cmd('profile',{draft:{name:'Мэтт',origin:'Странник',statNotes:'Получает опыт за исследования.'}});
+  assert.equal(seen[0].power,undefined);
+  assert.match(seen[0].hero.statNotes,/исследования/);
+  assert.doesNotMatch(impulseWizard(c,false),/name="body"|name="mind"|name="agility"/);
+  const stats = readStats('Уровень = 7\nОпыт = 1280\nШанс крита, % = 2,1\nРепутация = -15',c.draft.stats);
+  await cmd('start',{draft:{stats}});
+  assert.deepEqual(seen[1].hero.stats,stats);
+  assert.equal(c.hero.hp,240);
+  await cmd('editStats',{stats:{...stats,Опыт:2000},statNotes:'Учится у наставника.'});
+  await cmd('act',{text:'Открываю люк'});
+  assert.equal(seen[2].hero.stats.Опыт,2000);
+  assert.equal(seen[2].hero.statNotes,'Учится у наставника.');
+  assert.equal(c.pending,null);
+  assert.equal(c.map.currentSectorId,'stairs');
+  assert.deepEqual(c.map.sectors.find(s => s.id === 'stairs').links,['square']);
+  assert.deepEqual(new Set(c.map.sectors.find(s => s.id === 'square').links),new Set(['inn','stairs']));
+  assert.doesNotMatch(JSON.stringify(c.map),/vault|cellar/);
+  assert.equal(c.hero.stats.Опыт,2125);
+  assert.equal(c.hero.stats['Шанс крита, %'],2.3);
+  assert.match(impulseSheet(c),/2125/);
+  assert.ok(c.messages.at(-1).changes.includes('Опыт 2000 → 2125'));
+  assert.equal(restore(copy,backup(store)).added,1);
+  assert.deepEqual(new Game(copy,ai).get(c.id).hero,c.hero);
+  await cmd('editStats',{stats:{...c.hero.stats,Удача:34},statNotes:'Новое описание'});
+  await cmd('undoAction');
+  assert.deepEqual(c.hero.stats,{...stats,Опыт:2000,Удача:34});
+  assert.equal(c.hero.statNotes,'Новое описание');
+  assert.equal(c.map.currentSectorId,'square');
+  await cmd('editStats',{stats:{},statNotes:'Только текст'});
+  assert.deepEqual(game.get(c.id).hero.stats,{});
+  assert.throws(() => readStats('Сила = 1\nсила = 2',{}));
+  assert.throws(() => readStats('Сила = ',{}));
+});
 
 test('Impulse biography, retry, NPC continuity, hidden state, advancement and undo', async t => {
   const store = new Store(':memory:');
