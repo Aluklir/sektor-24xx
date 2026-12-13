@@ -100,7 +100,8 @@ test('Impulse biography, retry, NPC continuity, hidden state, advancement and un
   assert.equal(c.hero.resources[0].value,4);
   assert.equal(c.hero.hp,11);
   assert.equal(c.hero.stats.mind,7);
-  assert.equal(c.messages.at(-1).critical,'criticalFailure');
+  assert.equal(c.messages.at(-1).critical,undefined);
+  assert.equal(store.read(c.id).messages.at(-1).critical,'criticalFailure');
   assert.equal(store.read(c.id).director.opponents[0].hp,6);
   assert.equal(store.read(c.id).director.chances,1);
   assert.ok(!JSON.stringify(c).includes('familiar voice'));

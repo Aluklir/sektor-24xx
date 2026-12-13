@@ -939,7 +939,7 @@ document.addEventListener('click', async event => {
   }
 
 
-  if (['roll', 'regenerate', 'retry', 'cancelRisk', 'successor', 'end', 'summarize'].includes(a)) {
+  if (['roll', 'regenerate', 'retry', 'cancelRisk', 'successor', 'end', 'summarize', 'editImpulseDraft'].includes(a)) {
 
 
     await send(a, {}, {scroll: state.view === 'chat'});

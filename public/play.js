@@ -26,7 +26,7 @@ function entry(m, c) {
 
 
 
-  return '<article class="message ' + e(m.role) + '" id="turn-' + e(m.id) + '"><div class="speaker">' + (m.role === 'gm' ? icon('gm') : m.roll ? icon('dice') : '') + e(name) + '</div><div class="paragraph md">' + renderMarkdown(m.text) + '</div>' + (m.changes?.length ? '<p class="small muted">' + e(m.changes.join(' · ')) + '</p>' : '') + (m.critical ? tag(t(m.critical === 'criticalSuccess' ? 'Критический успех' : 'Критический провал')) : '') + (m.roll ? rolls(m.roll) : '') + '</article>'
+  return '<article class="message ' + e(m.role) + '" id="turn-' + e(m.id) + '"><div class="speaker">' + (m.role === 'gm' ? icon('gm') : m.roll ? icon('dice') : '') + e(name) + '</div><div class="paragraph md">' + renderMarkdown(m.text) + '</div>' + (m.changes?.length ? '<p class="small muted">' + e(m.changes.join(' · ')) + '</p>' : '') + (m.roll ? rolls(m.roll) : '') + '</article>'
 }
 function riskControls(p) {
 
