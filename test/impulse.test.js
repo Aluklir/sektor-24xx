@@ -87,7 +87,7 @@ test('Impulse biography, retry, NPC continuity, hidden state, advancement and un
   await cmd('profile',{draft:{name:'Ada',origin:'Station medic',appearance:'Green eyes'}});
   assert.match(impulseWizard(c,false),/Green eyes/);
   await cmd('start',{draft:{appearance:'Silver hair',stats:{body:5,agility:3,mind:6}}});
-  assert.equal(c.hero.hp,13);
+  assert.equal(c.hero.hp,12);
   assert.match(impulseSheet(c),/Silver hair/);
   await assert.rejects(cmd('act',{text:'Listen for the scout'}),/offline/);
   c = game.get(c.id);
@@ -98,7 +98,7 @@ test('Impulse biography, retry, NPC continuity, hidden state, advancement and un
   assert.equal(c.map.sectors.find(s => s.id === 'p6').name,'Service hatch');
   assert.equal(rolls,1);
   assert.equal(c.hero.resources[0].value,4);
-  assert.equal(c.hero.hp,11);
+  assert.equal(c.hero.hp,10);
   assert.equal(c.hero.stats.mind,7);
   assert.equal(c.messages.at(-1).critical,undefined);
   assert.equal(store.read(c.id).messages.at(-1).critical,'criticalFailure');
@@ -109,7 +109,7 @@ test('Impulse biography, retry, NPC continuity, hidden state, advancement and un
   assert.match(impulseSheet(c),/Psi/);
   await cmd('undoAction');
   assert.equal(c.hero.resources[0].value,6);
-  assert.equal(c.hero.hp,13);
+  assert.equal(c.hero.hp,12);
   assert.equal(c.hero.stats.mind,6);
   assert.equal(store.read(c.id).director.opponents.length,0);
 });

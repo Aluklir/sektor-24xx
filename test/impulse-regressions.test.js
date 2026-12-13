@@ -5,13 +5,13 @@ import {Game} from '../lib/game.js';
 import {createAI} from '../lib/ai.js';
 import {turnContext} from '../lib/context.js';
 import {updateAtlas} from '../lib/atlas.js';
-import {attackCritChance, attackCritical, impulseOutcome, impulseRisk, beginImpulse, impulseEffects} from '../lib/impulse.js';
+import {impulseOutcome, impulseRisk, beginImpulse, impulseEffects} from '../lib/impulse.js';
 import {impulseSheet, impulseWizard, readStats, statsEditor} from '../public/impulse.js';
 
-test('oversized draft recovery, large combat numbers and critical chance survive retries', async t => {
+test('oversized draft recovery, large combat numbers survive retries', async t => {
   const store = new Store(':memory:');
   t.after(()=>store.close());
-  let events = 0, attacks = 0, resolutions = 0, openings = 0;
+  let events = 0, resolutions = 0, openings = 0;
   const ai = {checkContext:createAI().checkContext, async turn(c,mode) {
     const input = JSON.parse(turnContext(c,mode).messages[1].content);
     if (mode === 'profile') return {reply:{kind:'profile',maxHp:2000,stats:{}}};
@@ -21,7 +21,7 @@ test('oversized draft recovery, large combat numbers and critical chance survive
     }
     if (mode === 'action') return {reply:{kind:'risk',text:'Danger',risk:{stakes:'Danger',attack:true,risky:true}}};
     assert.equal(input.outcome,'criticalSuccess');
-    assert.equal(input.attackCritical,true);
+    assert.equal(input.attackCritical,undefined);
     if (!resolutions++) throw new Error('offline');
     return {reply:{kind:'scene',text:'Hit',impulse:{equipment:[{name:'Vest',armor:120},{name:'Staff',damage:300}],
       hit:{base:320,armor:'Vest'},opponents:[{name:'Golem',max:5000,weapon:'Staff',armor:150,fromAttack:true},
@@ -30,10 +30,6 @@ test('oversized draft recovery, large combat numbers and critical chance survive
   let game = new Game(store,ai,{drawImpulse:()=>{
     events++;
     return impulseOutcome(95);
-  },drawAttack:chance=>{
-    attacks++;
-    assert.equal(chance,70);
-    return true;
   }});
   const {id} = game.create({system:'impulse',difficulty:'medium',world:'MMO',goal:'Explore'});
   const cmd = (type,data={}) => game.command(id,{type,revision:store.read(id).rev,...data});
@@ -46,14 +42,14 @@ test('oversized draft recovery, large combat numbers and critical chance survive
   assert.match(impulseWizard(game.get(id),false),/id="impulse-start"/);
   await cmd('start',{draft:{stats:{'Шанс критического удара, %':70},statNotes:''}});
   await assert.rejects(cmd('act',{text:'Attack'}),/offline/);
-  game = new Game(store,ai,{drawImpulse:assert.fail,drawAttack:assert.fail});
+  game = new Game(store,ai,{drawImpulse:assert.fail});
   await cmd('retry');
   const c = store.read(id);
-  assert.deepEqual([events,attacks,resolutions],[1,1,2]);
+  assert.deepEqual([events,resolutions],[1,2]);
   assert.equal(c.messages.at(-1).critical,'criticalSuccess');
   assert.equal(game.get(id).messages.at(-1).critical,undefined);
   assert.equal(c.hero.hp,1800);
-  assert.deepEqual(c.director.opponents.map(o=>o.hp),[4550,1800]);
+  assert.deepEqual(c.director.opponents.map(o=>o.hp),[4850,1800]);
   const before = store.read(id);
   await assert.rejects(cmd('editStats',{stats,statNotes:'Ю'.repeat(1600)}),{code:'context_budget'});
   assert.deepEqual(store.read(id),before);
@@ -81,16 +77,7 @@ test('failed openings can return to the draft, including provider context failur
   assert.match(impulseWizard(game.get(id),false),/id="impulse-start"/);
 });
 
-test('optional attack critical chance is independent of fixed hidden action outcomes', () => {
-  for (const name of ['Шанс критического удара, %','Шанс крита, %','Critical hit chance (%)','Crit chance, %']) {
-    assert.equal(attackCritChance({[name]:7.5}),7.5);
-  }
-  assert.equal(attackCritChance({body:4}),null);
-  assert.equal(attackCritChance({'Шанс критического успеха, %':70}),null);
-  assert.equal(attackCritical(0,0),false);
-  assert.equal(attackCritical(100,999999),true);
-  assert.equal(attackCritical(7.5,74999),true);
-  assert.equal(attackCritical(7.5,75000),false);
+test('attack damage is independent of sheet stats', () => {
   const c = {draft:{stats:{'Шанс крита, %':100}},difficulty:'medium',pending:{}};
   beginImpulse(c);
   impulseRisk(c,{risk:{stakes:'Danger'}},()=>impulseOutcome(0),assert.fail);
@@ -99,10 +86,10 @@ test('optional attack critical chance is independent of fixed hidden action outc
   c.pending = {};
   impulseRisk(c,{risk:{stakes:'Safe attack',attack:true,risky:false}},assert.fail);
   assert.equal(c.pending.outcome,'ordinary');
-  assert.equal(c.pending.attackCritical,true);
+  assert.equal(c.pending.attackCritical,undefined);
   impulseEffects(c,{opponents:[{name:'Miss',max:100,damage:0,fromAttack:true},
     {name:'Hit',max:100,damage:20,armor:5,fromAttack:true},{name:'Other',max:100,damage:20}]},c.pending);
-  assert.deepEqual(c.director.opponents.map(o=>o.hp),[100,65,80]);
+  assert.deepEqual(c.director.opponents.map(o=>o.hp),[100,85,80]);
   c.pending = {};
   c.hero.stats = {};
   impulseRisk(c,{risk:{stakes:'Attack',attack:true}},()=>impulseOutcome(99),assert.fail);
@@ -134,6 +121,9 @@ test('unique rewards, repeated spending, and colliding translated labels', () =>
   impulseEffects(c,{growth:{stat:'body',reason:'Training'}},{});
   impulseEffects(c,{growth:{stat:'body',reason:'Training'}},{});
   assert.equal(c.hero.stats.body,5);
+  assert.equal(c.hero.maxHp,12);
+  impulseEffects(c,{maxHp:8},{});
+  assert.deepEqual([c.hero.hp,c.hero.maxHp],[8,8]);
 });
 
 test('new wings retain explicit entrances and repeated patches preserve passages',()=>{

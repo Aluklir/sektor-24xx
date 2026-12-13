@@ -60,7 +60,7 @@ export function impulseWizard(c, busy) {
     submit(t(d.stats ? 'Пересмотреть по биографии' : 'Предложить характеристики')) + '</form>' +
     (d.stats ? '<form id="impulse-start" class="fields">' +
       (d.explanation && d.explanation !== d.statNotes ? '<p>' + e(d.explanation) + '</p>' : '') +
-      statsField(d.stats) + field('maxHp',t('Запас здоровья (HP)'),{type:'number',min:1,required:true,value:d.maxHp ?? 8 + (d.stats.body ?? 4)}) +
+      statsField(d.stats) + field('maxHp',t('Запас здоровья (HP)'),{type:'number',min:1,required:true,value:d.maxHp ?? 12}) +
       list(d.talents) + '<p class="error" role="alert"></p>' + submit(t('Начать игру')) + '</form>' : '') + '</section>';
 }
 export function impulseSheet(c) {
