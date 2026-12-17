@@ -1216,6 +1216,10 @@ input[type=checkbox] {
   min-width: 0
 }
 
+.recovery { margin-top: 8px; max-width: 62ch; font-size: .79rem; }
+.recovery summary { cursor: pointer; padding: 5px 0; width: fit-content; }
+.recovery p { padding: 4px 0 4px 10px; border-left: 2px solid var(--line); }
+
 .message.player {
   align-self: flex-end;
   background: var(--panel2);

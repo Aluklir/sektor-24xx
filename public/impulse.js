@@ -1,5 +1,6 @@
+import {masteryField, savingsField, savingsCard} from './character.js';
 import {t, errorText} from './i18n.js';
-import {appearanceField, sheetAppearance, e, field, btn, submit, facts} from './ui.js';
+import {recoveryInfo, appearanceField, sheetAppearance, e, field, btn, submit, facts} from './ui.js';
 
 const legacyLabels = {body:'Тело', agility:'Ловкость', mind:'Разум'};
 function statLabel(name, stats) {
@@ -56,9 +57,9 @@ export function impulseWizard(c, busy) {
   return '<section class="panel fields"><h2>' + t('Создание героя') + ' · Impulse</h2><form id="impulse-bio" class="fields">' +
     field('name',t('Имя'),{required:true,max:100,value:d.name}) +
     field('origin',t('Биография героя'),{area:true,required:true,max:1800,value:d.origin,rows:4}) +
-    notesField(d) + appearanceField(d.appearance) +
+    masteryField(c.power, true) + savingsField(d.savings) + notesField(d) + appearanceField(d.appearance) +
     submit(t(d.stats ? 'Пересмотреть по биографии' : 'Предложить характеристики')) + '</form>' +
-    (d.stats ? '<form id="impulse-start" class="fields">' +
+    recoveryInfo(c.profileRecovery) + (d.stats ? '<form id="impulse-start" class="fields">' +
       (d.explanation && d.explanation !== d.statNotes ? '<p>' + e(d.explanation) + '</p>' : '') +
       statsField(d.stats) + field('maxHp',t('Запас здоровья (HP)'),{type:'number',min:1,required:true,value:d.maxHp ?? 12}) +
       list(d.talents) + '<p class="error" role="alert"></p>' + submit(t('Начать игру')) + '</form>' : '') + '</section>';
@@ -66,7 +67,7 @@ export function impulseWizard(c, busy) {
 export function impulseSheet(c) {
   const h = c.hero;
   return '<div class="sheet-grid">' + card(h.name, '<p>' + e(h.origin) + '</p>' + sheetAppearance(h.appearance) + meter('HP',h.hp,h.maxHp) +
-    list(h.talents)) +
+    list(h.talents)) + savingsCard(c) +
     card(t('Характеристики'), (h.statNotes ? '<p class="paragraph">' + e(h.statNotes) + '</p>' : '') +
       facts(Object.fromEntries(Object.entries(h.stats).map(([name,value]) => [statLabel(name,h.stats),value]))) +
       (c.status === 'active' && !c.pending ? btn('edit-stats',t('Изменить'),'text-btn','pencil') : '')) +

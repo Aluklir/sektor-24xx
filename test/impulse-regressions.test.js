@@ -50,9 +50,8 @@ test('oversized draft recovery, large combat numbers survive retries', async t =
   assert.equal(game.get(id).messages.at(-1).critical,undefined);
   assert.equal(c.hero.hp,1800);
   assert.deepEqual(c.director.opponents.map(o=>o.hp),[4850,1800]);
-  const before = store.read(id);
-  await assert.rejects(cmd('editStats',{stats,statNotes:'Ю'.repeat(1600)}),{code:'context_budget'});
-  assert.deepEqual(store.read(id),before);
+  await cmd('editStats',{stats,statNotes:'Ю'.repeat(1600)});
+  assert.deepEqual(store.read(id).hero.stats, stats);
 });
 
 test('failed openings can return to the draft, including provider context failures', async t => {

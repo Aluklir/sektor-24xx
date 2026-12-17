@@ -1,6 +1,7 @@
 import {errorText, t} from './i18n.js';
+import {masteryField, savingsField} from './character.js';
 import {powers, difficulties, difficultyHints, impulseHints, skillBudget} from './campaign-options.js';
-import {appearanceField, e, icon, btn, field, submit, heading, localGet, message, prettyTime, stages, facts} from './ui.js';
+import {recoveryInfo, appearanceField, e, icon, btn, field, submit, heading, localGet, message, prettyTime, stages, facts} from './ui.js';
 
 export function header() {
 
@@ -101,13 +102,12 @@ export function worldPage(settings) {
 
 
     + selectField('system', t('Игровая система'), {'24xx':'24XX', impulse:'Impulse'}, d.system || '24xx')
-    + '<div class="setting-grid">' + selectField('difficulty', t('Сложность'), difficulties, d.difficulty || 'medium')
-    + selectField('power', t('Сила героя'), Object.fromEntries(Object.entries(powers).map(([id, p]) => [id, t(p.name) + ' · ' + p.points + t(' очк.')])), d.power || 'novice', impulse) + '</div>'
+    + selectField('difficulty', t('Сложность'), difficulties, d.difficulty || 'medium')
     + '<p class="hint" id="difficulty-hint" aria-live="polite">' + e(t((impulse ? impulseHints : difficultyHints)[d.difficulty || 'medium'])) + '</p>'
     + '<details class="options"'
 
 
-    + (d.start || d.tone ? ' open' : '')
+    + (d.start || d.tone || d.keepStart ? ' open' : '')
 
 
     + '><summary>' + t('Стартовая ситуация, тон и границы') + '</summary><div class="fields">'
@@ -128,6 +128,7 @@ export function worldPage(settings) {
       max: 2000,
 
 
+      required: !!d.keepStart,
       value: d.start,
 
 
@@ -137,6 +138,8 @@ export function worldPage(settings) {
     })
 
 
+    + '<label class="small"><input type="checkbox" name="keepStart"' + (d.keepStart ? ' checked' : '') + '> ' + t('Оставить первое сообщение нетронутым') + '</label>'
+    + '<p class="hint">' + t('Стартовая ситуация появится в чате дословно. Ведущий продолжит после вашего действия.') + '</p>'
     + field('tone', t('Тон и границы'), {
 
 
@@ -271,19 +274,21 @@ export function wizard(c, s, step, busy) {
 
 
 
-  if (step === 2) fields = '<div class="fields"><div class="hint">' + t('d8 стоит 1 очко, d10 — 2, d12 — 3.') + '</div>' + Array.from({length: skillBudget(c.power)}, (_, i) => skillRow(d.skills?.[i], i)).join('') + '<p class="small muted" id="skill-points"></p></div>';
+  if (step === 2) fields = '<div class="fields">' + masteryField(c.power) + '<div class="hint">' + t('d8 стоит 1 очко, d10 — 2, d12 — 3.') + '</div>' + Array.from({length: 9}, (_, i) => '<div data-skill="' + i + '"' + (i >= skillBudget(c.power) ? ' hidden' : '') + '>' + skillRow(d.skills?.[i], i) + '</div>').join('') + '<p class="small muted" id="skill-points"></p></div>';
 
 
 
-  if (step === 3) fields = '<div class="fields">' + appearanceField(d.appearance) + '<div><span class="field-label">' + t('Стартовое снаряжение') + '</span><div class="hint">' + t('До трёх предметов, включая средство связи. На старте 2 кредита.') + '</div></div>' + [0, 1, 2].map(i => gearRow(d.gear?.[i] || {protect: true}, i)).join('') + '</div>';
+  if (step === 3) fields = '<div class="fields">' + appearanceField(d.appearance) + savingsField(d.savings) + '<div><span class="field-label">' + t('Стартовое снаряжение') + '</span><div class="hint">' + t('До трёх предметов, включая средство связи. На старте 2 кредита.') + '</div></div>' + [0, 1, 2].map(i => gearRow(d.gear?.[i] || {protect: true}, i)).join('') + '</div>';
 
 
 
-  const review = step === 4 ? facts(Object.fromEntries([t('Имя'), t('Происхождение и специализация'), t('Навыки'), t('Внешность'), t('Стартовое снаряжение')].map((label, i) => [label, answers[i] || '—']))) : '';
+  const review = step === 4 ? facts({[t('Мастерство персонажа')]:t(powers[c.power || 'novice'].name),
+    [t('Сбережения')]:(d.savings || []).map(r => r.name + ' ' + r.amount).join(' · ') || '—',
+    ...Object.fromEntries([t('Имя'), t('Происхождение и специализация'), t('Навыки'), t('Внешность'), t('Стартовое снаряжение')].map((label, i) => [label, answers[i] || '—']))}) : '';
 
 
 
-  const feedback = (c.messages || []).filter(m => m.heroId === c.draftId && (m.role === 'gm' || m.role === 'system')).slice(-3).map(m => message(m.role, m.role === 'gm' ? t('Ведущий') : t('Журнал'), m.text)).join('');
+  const feedback = (c.messages || []).filter(m => m.heroId === c.draftId && (m.role === 'gm' || m.role === 'system')).slice(-3).map(m => message(m.role, m.role === 'gm' ? t('Ведущий') : t('Журнал'), m.text) + recoveryInfo(m.recovery)).join('');
 
 
 
@@ -311,7 +316,7 @@ export function wizard(c, s, step, busy) {
   else {
 
 
-    controls = '<div class="replybox"><h3>' + t('Черновик готов') + '</h3>' + (s.configured ? '' : '<div class="notice-block gutter-top">' + t('Для первой сцены нужен ключ rout.my. ') + btn('settings', t('Подключить'), 'text-btn', 'key', 'models') + '</div>') + '<div class="actions">' + btn('wizard-reset', t('Изменить'), 'secondary', 'pencil') + btn('start', t('Начать игру'), 'primary', 'arrow') + '</div></div>'
+    controls = '<div class="replybox"><h3>' + t('Черновик готов') + '</h3>' + (s.configured || c.keepStart && !c.previousHeroes.length ? '' : '<div class="notice-block gutter-top">' + t('Для первой сцены нужен ключ rout.my. ') + btn('settings', t('Подключить'), 'text-btn', 'key', 'models') + '</div>') + '<div class="actions">' + btn('wizard-reset', t('Изменить'), 'secondary', 'pencil') + btn('start', t('Начать игру'), 'primary', 'arrow') + '</div></div>'
 
 
   }

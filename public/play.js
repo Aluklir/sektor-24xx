@@ -1,8 +1,9 @@
 import {impulseSheet} from './impulse.js';
 import {errorText, t} from './i18n.js';
+import {savingsCard} from './character.js';
 import {powers, difficulties} from './campaign-options.js';
 import {encounterStrip, survivalCard} from './encounter.js';
-import {e, icon, btn, submit, heading, stages, facts, sheetAppearance, localGet} from './ui.js';
+import {recoveryInfo, e, icon, btn, submit, heading, stages, facts, sheetAppearance, localGet} from './ui.js';
 import {renderMarkdown} from './markdown.js';
 
 const tag = (text, cls = '') => '<span class="tag ' + cls + '">' + e(text) + '</span>';
@@ -26,7 +27,7 @@ function entry(m, c) {
 
 
 
-  return '<article class="message ' + e(m.role) + '" id="turn-' + e(m.id) + '"><div class="speaker">' + (m.role === 'gm' ? icon('gm') : m.roll ? icon('dice') : '') + e(name) + '</div><div class="paragraph md">' + renderMarkdown(m.text) + '</div>' + (m.changes?.length ? '<p class="small muted">' + e(m.changes.join(' · ')) + '</p>' : '') + (m.roll ? rolls(m.roll) : '') + '</article>'
+  return '<article class="message ' + e(m.role) + '" id="turn-' + e(m.id) + '"><div class="speaker">' + (m.role === 'gm' ? icon('gm') : m.roll ? icon('dice') : '') + e(name) + '</div><div class="paragraph md">' + renderMarkdown(m.text) + '</div>' + (m.changes?.length ? '<p class="small muted">' + e(m.changes.join(' · ')) + '</p>' : '') + (m.roll ? rolls(m.roll) : '') + recoveryInfo(m.recovery) + '</article>'
 }
 function riskControls(p) {
 
@@ -297,7 +298,7 @@ export function sheet(c) {
 
 
 
-    + advancement(c)
+    + savingsCard(c) + advancement(c)
 
 
 
@@ -337,7 +338,7 @@ export function gameSide(c) {
 
 
     + facts({[t('Персонаж')]: hero?.name || '—', [t('Локация')]: c.map?.name || '—', [t('Сложность')]: t(difficulties[c.difficulty || 'hard']),
-      ...(c.system !== 'impulse' && {[t('Старт')]: t(powers[c.power || 'novice'].name)})})
+      ...((c.system !== 'impulse' || c.power) && {[t('Мастерство персонажа')]: t(powers[c.power || 'novice'].name)})})
 
 
 

@@ -1,3 +1,4 @@
+import {readSavings, savingsEditor} from './character.js';
 import {impulseWizard, readStats, statsEditor} from './impulse.js';
 import {errorText, setLanguage, t} from './i18n.js';
 import {difficultyHints, impulseHints, skillBudget} from './campaign-options.js';
@@ -148,16 +149,19 @@ function updatePoints() {
   if (!f || f.dataset.step !== '2') return;
 
 
+  const budget = skillBudget(f.elements.power.value);
+  for (const row of f.querySelectorAll('[data-skill]')) {
+    row.hidden = Number(row.dataset.skill) >= budget;
+    for (const input of row.querySelectorAll('input,select')) input.disabled = row.hidden;
+  }
   const data = new FormData(f);
-
-
   const points = data.getAll('skillName').reduce((n, v, i) => n + (String(v).trim() ? (Number(data.getAll('skillDie')[i]) - 6) / 2 : 0), 0);
 
 
   const el = document.querySelector('#skill-points');
 
 
-  if (el) el.textContent = t('Распределено повышений: ') + points + t(' из ') + skillBudget(state.c.power) + '.'
+  if (el) el.textContent = t('Распределено повышений: ') + points + t(' из ') + budget + '.'
 }
 function render() {
 
@@ -245,6 +249,11 @@ function render() {
 
 
 
+  if (state.page === 'new') {
+    const form = main.querySelector('#world-form');
+    form.elements.start.closest('label').querySelector('.optional').hidden = form.elements.keepStart.checked;
+    form.elements.start.addEventListener('invalid', () => { form.querySelector('details').open = true; });
+  }
   document.title = (c && state.page === 'campaign' ? c.title : state.page === 'archive' ? t('Архив кампаний') : t('Новая кампания')) + ' · Sector';
 }
 async function route() {
@@ -347,8 +356,14 @@ async function route() {
   }
 }
 function scrollToEntry() {
-  const panel = main.querySelector('.chat-panel') || main.querySelector('.replybox:last-child');
-  requestAnimationFrame(() => { if (panel?.isConnected) panel.scrollIntoView({block: 'end'}); });
+  const panel = main.querySelector('.chat-panel');
+  requestAnimationFrame(() => {
+    if (!panel?.isConnected) return;
+    if (state.c.status === 'draft') return panel.scrollIntoView({block:'end'});
+    // A reward or death notice can follow the narration in the same turn.
+    const last = state.c.messages.findLastIndex(m => m.role !== 'system');
+    scrollToMessage(last < 0 ? state.c.messages.length - 1 : last);
+  });
 }
 function scrollToMessage(index) {
   const message = state.c.messages[index];
@@ -582,6 +597,10 @@ document.addEventListener('click', async event => {
 
 
   const a = target.dataset.action, v = target.dataset.value || '';
+  if (a === 'edit-savings') {
+    if (!state.busy && !state.c.pending) dialogBody(t('Сбережения'),savingsEditor(state.c.hero));
+    return;
+  }
   if (a === 'edit-stats') {
     if (!state.busy && state.c?.system === 'impulse' && !state.c.pending) dialogBody(t('Характеристики'),statsEditor(state.c.hero));
     return;
@@ -780,7 +799,7 @@ document.addEventListener('click', async event => {
     else if (a === 'older') state.chatStart = Math.max(0, first - chatPageSize);
     else state.chatStart = end;
     render();
-    if (a === 'chat-last' || !total) scrollToEntry();
+    if (a === 'chat-last' || !total) main.querySelector('.chat-panel')?.scrollIntoView({block:'end'});
     else scrollToMessage(a === 'older' ? first - 1 : state.chatStart);
     return;
   }
@@ -809,7 +828,7 @@ document.addEventListener('click', async event => {
   if (a === 'start') {
 
 
-    if (!state.settings.configured) {
+    if (!state.settings.configured && !(state.c.keepStart && !state.c.previousHeroes.length)) {
 
 
       showSettings('models');
@@ -960,8 +979,8 @@ document.addEventListener('input', event => {
   if (f?.id === 'world-form') {
     const impulse = f.elements.system.value === 'impulse';
     f.querySelector('#difficulty-hint').textContent = t((impulse ? impulseHints : difficultyHints)[f.elements.difficulty.value]);
-    f.elements.power.disabled = impulse;
-    f.elements.power.closest('label').hidden = impulse;
+    f.elements.start.required = f.elements.keepStart.checked;
+    f.elements.start.closest('label').querySelector('.optional').hidden = f.elements.keepStart.checked;
     localSet('world-draft', Object.fromEntries(new FormData(f)));
   }
 
@@ -1049,7 +1068,13 @@ document.addEventListener('submit', async event => {
       if (val('apiKey')) payload.apiKey = val('apiKey');
 
 
+      const languageChanged = payload.language !== state.settings.language;
       state.settings = await api('/api/settings', {method: 'PATCH', body: JSON.stringify(payload)});
+      if (languageChanged && state.c) {
+        const id = state.c.id;
+        const fresh = await api('/api/campaigns/' + encodeURIComponent(id));
+        if (state.c?.id === id && state.c.rev <= fresh.rev) state.c = fresh;
+      }
 
 
       dialog.close();
@@ -1087,14 +1112,19 @@ document.addEventListener('submit', async event => {
 
 
 
+    if (f.id === 'savings-form') {
+      if (await send('editSavings', {savings:readSavings(val('savings'))}, {renderBusy:false,modal:true,scroll:false})) dialog.close();
+      return;
+    }
     if (f.id === 'impulse-bio') {
-      await send('profile', {draft:Object.fromEntries(data)});
+      await send('profile', {draft:{...Object.fromEntries(data),savings:readSavings(val('savings'))}});
       return;
     }
     if (f.id === 'impulse-start') {
       const bio = document.querySelector('#impulse-bio');
       if (!bio.reportValidity()) return;
       const draft = Object.fromEntries(new FormData(bio));
+      draft.savings = readSavings(draft.savings);
       try { draft.stats = readStats(val('stats'),state.c.draft.stats); }
       catch (error) { f.querySelector('.error').textContent = error.message; return; }
       draft.maxHp = Number(val('maxHp'));
@@ -1130,13 +1160,14 @@ document.addEventListener('submit', async event => {
       if (step === 2) {
 
 
+        patch.power = val('power');
         const names = data.getAll('skillName'), dice = data.getAll('skillDie');
 
 
         patch.skills = names.map((n, i) => ({name: String(n).trim(), die: Number(dice[i])})).filter(s => s.name);
 
 
-        if (patch.skills.reduce((sum, s) => sum + (s.die - 6) / 2, 0) !== skillBudget(state.c.power)) throw new Error(t('Распределите все очки навыков (') + skillBudget(state.c.power) + ').')
+        if (patch.skills.reduce((sum, s) => sum + (s.die - 6) / 2, 0) !== skillBudget(patch.power)) throw new Error(t('Распределите все очки навыков (') + skillBudget(patch.power) + ').')
 
 
       }
@@ -1145,6 +1176,7 @@ document.addEventListener('submit', async event => {
       if (step === 3) {
 
 
+        patch.savings = readSavings(val('savings'));
         patch.appearance = val('appearance');
 
 

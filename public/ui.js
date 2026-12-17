@@ -136,6 +136,18 @@ const glyphs = {
 
   pulse: '<path d="M2 12h5l2-6 4 12 3-8 2 2h4"/>',
 };
+const recoveryText = {
+  local:'Контекст не помещался в бюджет. Игра сократила правила и объём данных для этого запроса.',
+  context:'Модель отклонила длинный запрос. Игра уменьшила объём контекста и лимит ответа.',
+  length:'Ответ оборвался по лимиту. Игра запросила более короткий вариант.',
+  format:'Модель вернула неполные данные. Игра повторила запрос с краткой схемой ответа.',
+  effects:'Изменения не прошли проверку правил. Игра отклонила их и попросила проверить расчёты и названия.'
+};
+export function recoveryInfo(reasons) {
+  if (!Array.isArray(reasons) || !reasons.length) return '';
+  return '<details class="small muted recovery"><summary>' + t('Автоповтор') + ' · ' + reasons.length + '</summary>' +
+    reasons.filter(r => Object.hasOwn(recoveryText,r)).map(r => '<p>' + t(recoveryText[r]) + '</p>').join('') + '</details>';
+}
 export function icon(name) {
 
 

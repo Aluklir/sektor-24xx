@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {emptyUsage} from '../lib/ledger.js';
 import {createAI} from '../lib/ai.js';
 import {estimateTokens,turnContext,summaryContext} from '../lib/context.js';
 import {generateLocation,publicLocation} from '../lib/terrain.js';
@@ -11,10 +12,10 @@ import { tmpdir } from 'node:os';
 
 const fixture = () => ({id:'camp',status:'active',world:'Островные города.',goal:'Найти свидетельницу.',tone:'нуар',
   hero:{id:'hero',name:'Мая',skills:[{name:'Допрос',die:8}]},draft:{},draftId:'hero',previousHeroes:[],
-  memories:[{id:'clue',heroId:'hero',text:'У арки медный жетон.',tags:['жетон'],turn:'one'},
+  memories:[{id:'clue',heroId:'hero',text:'Copper token by the arch.',tags:['token'],textRu:'У арки медный жетон.',tagsRu:['жетон'],turn:'one'},
     {id:'wrong',heroId:'predecessor',text:'Чужое тайное имя Невидимка.',tags:['жетон']}],
-  lore:[{id:'official',text:'После ремонта арка открыта.',tags:['арка'],manual:true}],
-  maps:[],messages:[],finishedTasks:[],usage:{},pending:{action:'Показываю жетон у арки.'}});
+  lore:[{id:'official',text:'The repaired arch is open.',tags:['arch'],manual:true}],
+  maps:[],messages:[],finishedTasks:[],usage:emptyUsage(),pending:{action:'Показываю жетон у арки.'}});
 const fake = (body,status=200,headers={}) => new Response(JSON.stringify(body),{status,headers});
 const cfg = () => ({apiKey:'sk_example_offline_fixture'});
 
@@ -27,10 +28,15 @@ test('edited role instructions reach the next request for each model and survive
   const calls = [];
   const adapter = createAI({getSettings:() => ({...settings.get(), ...cfg()}), fetchImpl:async (_url, init) => {
     const {model, messages} = JSON.parse(init.body);
-    calls.push([model, JSON.parse(messages[1].content).style]);
+    const input = JSON.parse(messages[1].content);
+    if (Array.isArray(input)) {
+      const translations = input.map(value => value === styles.gmBehavior ? 'Use short dialogue.' : 'Group clues by witness.');
+      return fake({choices:[{finish_reason:'stop',message:{content:JSON.stringify({translations})}}]});
+    }
+    calls.push([model, input.style]);
     const reply = model === settings.get().gmModel
       ? {kind:'scene', text:'У причала пусто.', effects:{injuries:[],conditions:[]}}
-      : {summary:'Причал опустел.'};
+      : {summary:'The pier emptied.',summaryRu:'Причал опустел.'};
     return fake({choices:[{finish_reason:'stop', message:{content:JSON.stringify(reply)}}]});
   }});
   const c = fixture();
@@ -42,7 +48,7 @@ test('edited role instructions reach the next request for each model and survive
   await adapter.summarize(c);
   const {gmModel, memoryModel, gmBehavior} = settings.publicView();
   assert.equal(gmBehavior, styles.gmBehavior);
-  assert.deepEqual(calls, [[gmModel,oldStyle], [gmModel,styles.gmBehavior], [memoryModel,styles.memoryBehavior]]);
+  assert.deepEqual(calls, [[gmModel,oldStyle], [gmModel,'Use short dialogue.'], [memoryModel,'Group clues by witness.']]);
 });
 
 test('configured role windows preserve chronology and never repeat the current action or verbatim notes', () => {
@@ -129,7 +135,7 @@ test('a long campaign spends fewer estimated tokens with retrieval, including su
   t.diagnostic('60 ходов, локальная оценка: ведущий ' + compact + ', сводки ' + summaryInput + ', полный чат ' + full);
 });
 
-test('provider is bounded to rout.my; malformed paid completions retain usage and do not retry', async () => {
+test('provider is bounded to rout.my; individual malformed completions report usage to the game retry loop', async () => {
   let calls = 0;
   const adapter = createAI({getSettings:cfg, fetchImpl:async(url,init) => {
     calls++; assert.equal(url,'https://api.rout.my/v1/chat/completions'); assert.equal(init.redirect,'error');

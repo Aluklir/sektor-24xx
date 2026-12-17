@@ -83,12 +83,12 @@ test('the regeneration adapter uses the selected GM style and excludes private w
   const msg = {role:'gm', heroId:'hero', text:'Ворота открылись.'};
   const c = {hero:{id:'hero',name:'Ася'},messages:[{role:'player',heroId:'hero',text:'Открываю'},msg], secrets:[{text:'секретный пароль'}]};
   let payload;
-  const ai = createAI({getSettings:()=>({apiKey:'local-test',gmBehavior:'Лаконично.'}),fetchImpl:async(_url, init)=>{
+  const ai = createAI({getSettings:()=>({apiKey:'local-test',gmBehavior:'Be concise.'}),fetchImpl:async(_url, init)=>{
     payload = JSON.parse(init.body);
     return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({text:'Ворота открыты.',effects:{credits:99}})}}]});
   }});
   const result = await ai.rephrase(c,msg);
   assert.equal(result.text,'Ворота открыты.'); assert.ok(!('effects' in result));
-  assert.match(JSON.stringify(payload.messages), /Лаконично/);
+  assert.match(JSON.stringify(payload.messages), /Be concise/);
   assert.doesNotMatch(JSON.stringify(payload.messages), /секретный пароль/);
 });
