@@ -45,144 +45,86 @@ export function footer() {
 export function settingsInfo(s) {
 
 
-  return '<div class="side-title">' + icon('pulse') + '<h3>' + t('Подключение') + '</h3></div>' + facts({[t('Провайдер')]: 'rout.my', [t('API-ключ')]: s?.configured ? t('Сохранён') : t('Не задан')}) + btn('settings', s?.configured ? t('Настройки моделей') : t('Настроить подключение'), 'text-btn', 'settings', 'models')
+  const models = s?.sameModel ? [[t('Одна модель'),s.universalModel || s.gmModel]] :
+    [[t('Ведущий'),s?.gmModel],[t('Память'),s?.memoryModel]];
+  return '<div class="side-title">' + icon('pulse') + '<h3>Routmy</h3></div>' +
+    '<div class="model-summary">' + models.map(([name,id])=>'<div><small>'+name+'</small><strong>'+e(id?.split('/').pop())+'</strong></div>').join('') +
+    '</div>' + btn('settings', s?.configured ? t('Настройки моделей') : t('Настроить подключение'), 'text-btn', 'settings', 'models')
 }
-function selectField(name, label, options, current, hidden = false) {
-  return '<label class="field"' + (hidden ? ' hidden' : '') + '><span>' + e(label) + '</span><select name="' + name + '"' + (hidden ? ' disabled' : '') + '>' +
+function selectField(name, label, options, current, disabled = false) {
+  return '<label class="field"><span>' + e(label) + '</span><select name="' + name + '"' + (disabled ? ' disabled' : '') + '>' +
     Object.entries(options).map(([id, title]) => '<option value="' + id + '"' +
       (current === id ? ' selected' : '') + '>' + e(t(title)) + '</option>').join('') + '</select></label>';
 }
-export function worldPage(settings) {
-
-
-  const d = localGet('world-draft', {});
-
-
+function worldFields(d, editing = false) {
   const impulse = d.system === 'impulse';
-  return cover(t('Новая кампания')) + steps(0)
-
-
-    + '<div class="layout"><section class="panel">'
-
-
-    + heading('world', t('Создание мира'))
-
-
-    + '<form id="world-form" class="fields">'
-
-
-    + field('title', t('Название кампании'), {optional: true, max: 120, value: d.title, placeholder: t('Например, «Дальний рубеж»')})
-
-
-    + field('world', t('Мир'), {
-
-
-      area: true,
-
-
-      rows: 3,
-
-
-      required: true,
-
-
-      max: 8000,
-
-
-      value: d.world,
-
-
-      placeholder: t('Место, время и правила мира')
-
-
-    })
-
-
-    + field('goal', t('Общая цель'), {required: true, max: 1600, value: d.goal, placeholder: t('Чего хочет добиться герой?')})
-
-
-    + selectField('system', t('Игровая система'), {'24xx':'24XX', impulse:'Impulse'}, d.system || '24xx')
-    + selectField('difficulty', t('Сложность'), difficulties, d.difficulty || 'medium')
-    + '<p class="hint" id="difficulty-hint" aria-live="polite">' + e(t((impulse ? impulseHints : difficultyHints)[d.difficulty || 'medium'])) + '</p>'
-    + '<details class="options"'
-
-
-    + (d.start || d.tone || d.keepStart ? ' open' : '')
-
-
-    + '><summary>' + t('Стартовая ситуация, тон и границы') + '</summary><div class="fields">'
-
-
-    + field('start', t('Стартовая ситуация'), {
-
-
-      area: true,
-
-
-      rows: 2,
-
-
-      optional: true,
-
-
-      max: 2000,
-
-
-      required: !!d.keepStart,
-      value: d.start,
-
-
-      placeholder: t('Где герой начинает игру?')
-
-
-    })
-
-
-    + '<label class="small"><input type="checkbox" name="keepStart"' + (d.keepStart ? ' checked' : '') + '> ' + t('Оставить первое сообщение нетронутым') + '</label>'
-    + '<p class="hint">' + t('Стартовая ситуация появится в чате дословно. Ведущий продолжит после вашего действия.') + '</p>'
-    + field('tone', t('Тон и границы'), {
-
-
-      area: true,
-
-
-      rows: 2,
-
-
-      optional: true,
-
-
-      max: 1500,
-
-
-      value: d.tone,
-
-
-      placeholder: t('Например, камерный детектив без натурализма.')
-
-
-    })
-
-
-    + '</div></details><div class="actions end">'
-
-
-    + submit(t('Создать мир'))
-
-
-    + '</div></form></section><aside class="sidebar">'
-    + settingsInfo(settings)
-
-
-    + '</aside></div>'
-
-
-    + footer()
+  const hints = impulse ? impulseHints : difficultyHints;
+  const opening = d.messages?.find(m => m.id === d.openingId)?.text ?? d.openingText;
+  const start = field('start', t('Стартовая ситуация'), {area:true, rows:3, optional:!editing,
+    max:2400, required:!!d.keepStart, value:d.start, placeholder:t('Где герой начинает игру?')}) +
+    '<label class="small"><input type="checkbox" name="keepStart"' + (d.keepStart ? ' checked' : '') + '> ' +
+    t('Оставить первое сообщение нетронутым') + '</label>';
+  return field('title', t('Название кампании'), {optional:true, max:140, value:d.title, placeholder:t('Например, «Дальний рубеж»')}) +
+    field('world', t('Мир'), {area:true, rows:4, required:true, max:8000, value:d.world, placeholder:t('Место, время и правила мира')}) +
+    field('goal', t('Общая цель'), {required:true, max:1800, value:d.goal, placeholder:t('Чего хочет добиться герой?')}) +
+    '<div class="setting-grid">' +
+    selectField('system', t('Игровая система'), {'24xx':'24XX', impulse:'Impulse'}, d.system || '24xx',editing) +
+    selectField('difficulty', t('Сложность'), difficulties, d.difficulty || 'medium') + '</div>' +
+    '<p class="hint" id="difficulty-hint" aria-live="polite">' + e(t(hints[d.difficulty || 'medium'])) + '</p>' +
+    (editing ? '' : '<details class="options"' + (d.start || d.tone || d.keepStart ? ' open' : '') +
+      '><summary>' + t('Стартовая ситуация, тон и границы') + '</summary><div class="fields">') +
+    (editing ? '<h3 class="editor-heading">'+icon('chat')+t('Начало игры')+'</h3>' : '') +
+    (opening == null ? start + '<p class="hint">' + t('Стартовая ситуация появится в чате дословно. Ведущий продолжит после вашего действия.') + '</p>' :
+      field('opening', t('Стартовое сообщение'), {area:true, rows:6, required:true, max:10000, value:opening}) +
+      field('start', t('Стартовая ситуация'), {area:true, rows:2, max:2400, value:d.start}) +
+      '<label class="small"><input type="checkbox" name="fixed"' + ((d.fixedOpening ?? (d.openingText || d.messages.some(m => m.id === d.openingId && m.locked))) ? ' checked' : '') +
+      '> ' + t('Повторять это сообщение дословно для других персонажей') + '</label>') +
+    field('tone', t('Тон и границы'), {area:true, rows:2, optional:true, max:1800, value:d.tone,
+      placeholder:t('Например, камерный детектив без натурализма.')}) +
+    (editing ? '' : '</div></details>');
 }
+
+export function worldPage(settings) {
+  return cover(t('Новая кампания')) + steps(0) + '<div class="layout"><section class="panel">' +
+    heading('world', t('Создание мира')) + '<form id="world-form" class="fields">' +
+    worldFields(localGet('world-draft', {})) + '<div class="actions end">' + submit(t('Создать мир')) +
+    '</div></form></section><aside class="sidebar">' + settingsInfo(settings) + '</aside></div>' + footer();
+}
+
+export function campaignMenu(c) {
+  return '<div class="campaign-menu stack">' +
+    (c.heroName ? btn('new-chat', t('Начать новый чат этой кампании'), 'secondary', 'chat', c.id) : '') +
+    btn('new-character', t('Начать новый чат этой кампании с другим персонажем'), 'secondary', 'sheet', c.id) +
+    btn('edit-campaign', t('Редактировать кампанию'), 'secondary', 'edit', c.id) +
+    btn('delete-confirm', t('Удалить кампанию'), 'text-btn archive-delete', '', c.id) +
+    '<p class="error" role="alert"></p></div>';
+}
+
+export function campaignEditor(c) {
+  const url = '/api/campaigns/' + encodeURIComponent(c.id);
+  const download = (path, label) => '<a class="secondary" download href="' + url + path + '">' + icon('download') + t(label) + '</a>';
+  return '<form id="campaign-form" class="fields" data-id="' + e(c.id) + '" data-revision="' + c.revision + '">' +
+    '<fieldset class="fields"' + (c.pending ? ' disabled' : '') + '><h3 class="editor-heading">'+icon('world')+t('Мир кампании')+'</h3>' + worldFields(c,true) + '</fieldset>' +
+    (c.pending ? '<p class="hint">' + t('Завершите текущий ход перед правкой кампании.') + '</p>' : '') +
+    '<div class="campaign-exports stack"><h3>' + t('Экспорт без переписки') + '</h3>' +
+    download('/template','Экспортировать только кампанию') +
+    (c.hero ? download('/template-hero','Экспортировать кампанию и персонажа') : '') + '</div>' +
+    '<div class="campaign-save"><p class="error" role="alert"></p>' + (c.pending ? '' : submit(t('Сохранить'), 'check')) + '</div></form>';
+}
+
 export function archivePage(items, settings) {
 
 
-  const listing = items.map(c => '<div class="archive-row"><button type="button" class="list-item campaign-link" data-action="open" data-value="' + e(c.id) + '"><span class="square">' + icon('folder') + '</span><span class="info"><h3>' + e(c.title) + '</h3><span class="small muted">' + e(t(stages[c.status]) || t('Кампания')) + (c.heroName ? ' · ' + e(c.heroName) : '') + (c.updatedAt ? ' · ' + e(prettyTime(c.updatedAt)) : '') + '</span></span>' + icon('next') + '</button>' + btn('delete-confirm', t('Удалить'), 'text-btn archive-delete', '', c.id) + '</div>').join('');
+  const listing = items.map(c => {
+    const chat = c.chatNumber ? t('Чат №') + c.chatNumber : '';
+    const caption = [chat, c.heroName, t(stages[c.status]) || t('Кампания'), prettyTime(c.updatedAt)].filter(Boolean).join(' · ');
+    const label = [t('Действия с кампанией'), c.title, chat].filter(Boolean).join(' · ');
+    return '<div class="archive-row"><button type="button" class="list-item campaign-link" data-action="open" data-value="' + e(c.id) +
+      '"><span class="square">' + icon('folder') + '</span><span class="info"><h3>' + e(c.title) + '</h3><span class="small muted">' +
+      e(caption) + '</span></span>' + icon('next') + '</button>' +
+      '<button class="icon-button campaign-more" type="button" data-action="campaign-menu" aria-haspopup="dialog" title="' +
+      e(label) + '" aria-label="' + e(label) + '" data-value="' + e(c.id) + '">⋯</button></div>';
+  }).join('');
 
 
   return cover(t('Архив кампаний'))
@@ -194,7 +136,7 @@ export function archivePage(items, settings) {
     + btn('new-world', t('Новая кампания'), 'primary', 'plus')
 
 
-    + '</div><div class="campaign-list">'
+    + '</div>' + (items.length ? '<input type="search" id="archive-search" aria-label="'+t('Поиск по кампании или герою')+'" placeholder="'+t('Поиск по кампании или герою')+'"><p class="empty" id="archive-empty" role="status" hidden>'+t('Совпадений нет')+'</p>' : '') + '<div class="campaign-list">'
 
 
     + (listing || '<div class="panel"><p class="empty">' + t('Кампаний пока нет.') + '</p></div>')
@@ -316,7 +258,7 @@ export function wizard(c, s, step, busy) {
   else {
 
 
-    controls = '<div class="replybox"><h3>' + t('Черновик готов') + '</h3>' + (s.configured || c.keepStart && !c.previousHeroes.length ? '' : '<div class="notice-block gutter-top">' + t('Для первой сцены нужен ключ rout.my. ') + btn('settings', t('Подключить'), 'text-btn', 'key', 'models') + '</div>') + '<div class="actions">' + btn('wizard-reset', t('Изменить'), 'secondary', 'pencil') + btn('start', t('Начать игру'), 'primary', 'arrow') + '</div></div>'
+    controls = '<div class="replybox"><h3>' + t('Черновик готов') + '</h3>' + (s.configured || (c.keepStart || c.openingText) && !c.previousHeroes.length ? '' : '<div class="notice-block gutter-top">' + t('Для первой сцены нужен ключ rout.my. ') + btn('settings', t('Подключить'), 'text-btn', 'key', 'models') + '</div>') + '<div class="actions">' + btn('wizard-reset', t('Изменить'), 'secondary', 'pencil') + btn('start', t('Начать игру'), 'primary', 'arrow') + '</div></div>'
 
 
   }

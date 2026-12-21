@@ -208,7 +208,7 @@ export function field(name, label, opts = {}) {
 
 
 
-  const control = opts.area ? '<textarea' + attr + ' rows="' + (opts.rows || 3) + '">' + e(opts.value) + '</textarea>' : '<input type="' + e(opts.type || 'text') + '"' + attr + ' value="' + e(opts.value) + '">';
+  const control = opts.area ? '<textarea' + attr + ' rows="' + (opts.rows || 3) + '">' + e(opts.value) + '</textarea>' : '<input type="' + e(opts.type || 'text') + '"' + attr + (opts.disabled ? ' disabled' : '') + ' value="' + e(opts.value) + '">';
 
 
 
@@ -360,7 +360,7 @@ export function prettyTime(raw) {
 
 
 
-  return Number.isNaN(+d) ? '' : d.toLocaleDateString(document.documentElement.lang, {day: 'numeric', month: 'short', year: 'numeric'})
+  return Number.isNaN(+d) ? '' : d.toLocaleString(document.documentElement.lang, {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
 }
 export function regions(c, view, draw, navigation = '') {
 

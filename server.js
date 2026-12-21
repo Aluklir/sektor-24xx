@@ -7,6 +7,7 @@ import {developerAccess, developerWorkspace} from './lib/developer.js';
 import { Game } from './lib/game.js';
 import { Store } from './lib/store.js';
 import { createAI } from './lib/ai.js';
+import {modelCatalog,modelId} from './lib/models.js';
 import { InputError, makeSettings } from './lib/settings.js';
 import { prepareUpdate } from './lib/updates.js';
 import { launch } from './lib/launcher.js';
@@ -41,8 +42,10 @@ function json(res, data, status = 200) {
   res.end(JSON.stringify(data));
 }
 
-export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project, 'data'), env = process.env, ai, makeAI = createAI, restart, update = prepareUpdate, access = developerAccess() } = {}) {
+export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project, 'data'), env = process.env, ai, makeAI = createAI, restart, update = prepareUpdate, access = developerAccess(), catalogFetch } = {}) {
   const settings = makeSettings(resolve(dataDir), env);
+  const catalog = modelCatalog(settings.get,catalogFetch);
+  let checking = false;
   const store = new Store(join(resolve(dataDir), 'campaigns.sqlite'));
   const game = new Game(store, ai || makeAI({ getSettings: settings.get }), { getLanguage: () => settings.get().language });
   let updating = false;
@@ -104,7 +107,22 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
         res.setHeader('Content-Disposition', 'attachment; filename="sector-backup-' + new Date().toISOString().slice(0,10) + '.json"');
         return json(res, backup(store));
       }
-      if (path === '/api/backup' && method === 'POST') return json(res, restore(store, await readBody(req, 128 * 1024 * 1024)));
+      if (path === '/api/backup' && method === 'POST') {
+        const input = await readBody(req, 128 * 1024 * 1024);
+        if (input.format === 'sektor-template') return json(res, {id:game.fromTemplate(input).id, added:1, skipped:0});
+        return json(res, restore(store, input));
+      }
+      if (path === '/api/models' && method === 'GET') {
+        return json(res,{...await catalog(url.searchParams.has('refresh')),observations:game.ai.observations?.() || {}});
+      }
+      if (path === '/api/models/check' && method === 'POST') {
+        const {model} = await readBody(req);
+        if (typeof model !== 'string' || model.length > 140 || !modelId.test(model)) throw new InputError('Проверьте ID модели.');
+        if (checking) throw new InputError('Проверка уже идёт.',409);
+        checking = true;
+        try { return json(res,await game.ai.checkModel(model)); }
+        finally { checking = false; }
+      }
       if (path === '/api/settings') {
         if (method === 'GET') return json(res, {...settings.publicView(), ...(developer && {developer:true})});
         if (method === 'PATCH') return json(res, {...settings.update(await readBody(req)), ...(developer && {developer:true})});
@@ -113,10 +131,16 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
         if (method === 'GET') return json(res, [...(developer && workspace ? workspace.game.list() : []), ...game.list()]);
         if (method === 'POST') return json(res, game.create(await readBody(req)), 201);
       }
-      const match = /^\/api\/campaigns\/([a-zA-Z0-9_-]+)(?:\/(commands|export))?$/.exec(path);
+      const match = /^\/api\/campaigns\/([a-zA-Z0-9_-]+)(?:\/(commands|export|chats|template|template-hero))?$/.exec(path);
       if (match) {
         const [, id, operation] = match;
         const currentGame = developer && workspace?.game.list().some(c => c.id === id) ? workspace.game : game;
+        if (method === 'POST' && operation === 'chats') return json(res,currentGame.newChat(id,await readBody(req)),201);
+        if (method === 'GET' && ['template','template-hero'].includes(operation)) {
+          const file = currentGame.template(id,operation === 'template-hero');
+          res.setHeader('Content-Disposition','attachment; filename="sector-' + operation + '-' + id + '.json"');
+          return json(res,file);
+        }
         if (method === 'DELETE' && !operation) {
           const { revision } = await readBody(req);
           currentGame.remove(id, revision);

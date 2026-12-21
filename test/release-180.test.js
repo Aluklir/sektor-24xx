@@ -107,7 +107,7 @@ test('provider errors stop immediately, malformed answers have a bounded retry c
 
 test('English model context, localized memory and tags, manual edits and bilingual recap survive language switches',async t=>{
   const {cmd,game,store,id,settings,requests}=fixture(t,d=>{
-    if(Array.isArray(d)) return completion({translations:d.map(x=>x==='Кратко'?'Be brief.':'New clue')});
+    assert.ok(!Array.isArray(d));
     if(d.messages) return completion({summary:'A key',summaryRu:'Ключ'});
     if(d.original) return completion({text:'Письмо пришло'});
     return completion({...scene,clues:[{text:'Found the key',textRu:'Нашли ключ',tags:['key'],tagsRu:['ключ']}]});
@@ -121,8 +121,9 @@ test('English model context, localized memory and tags, manual edits and bilingu
   settings.language='ru';await cmd('note',{kind:'memory',id:c.memories[0].id,text:'Правка'});
   c=await cmd('act',{text:'Дальше'});
   const data=requests.at(-1).data;
-  assert.equal(data.recap,'A key');assert.equal(data.style,'Be brief.');assert.equal(data.notes[0].text,'New clue');
-  assert.equal(c.memories[0].text,'Правка');assert.equal(c.usage.memory.calls,3);
-  await cmd('regenerate');assert.equal(requests.at(-1).data.style,'Be brief.');
+  assert.equal(data.recap,'A key');assert.equal(data.style,'Кратко');assert.equal(data.notes[0].text,'Правка');
+  assert.equal(c.memories[0].text,'Правка');assert.equal(c.usage.memory.calls,1);
+  await cmd('regenerate');assert.equal(requests.at(-1).data.style,'Кратко');
+  assert.equal(requests.length,4);
   for(const r of requests) assert.doesNotMatch(r.messages[0].content,/[а-яё]/i);
 });

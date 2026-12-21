@@ -3,10 +3,11 @@ import {impulseWizard, readStats, statsEditor} from './impulse.js';
 import {errorText, setLanguage, t} from './i18n.js';
 import {difficultyHints, impulseHints, skillBudget} from './campaign-options.js';
 import {settingsPanel} from './settings-panel.js';
+import {connectModels,modelValues} from './models.js';
 import {applyTheme} from './theme.js';
 import {beginThrow, finishThrow, clearThrow} from './dice.js';
 import {e, icon, btn, field, submit, localGet, localSet, api, regions} from './ui.js';
-import {header, crumbs, cover, footer, worldPage, archivePage, wizard, draftStep} from './setup.js';
+import {header, crumbs, cover, footer, worldPage, archivePage, wizard, draftStep, campaignMenu, campaignEditor} from './setup.js';
 import {chat, chatPage, chatPageSize, chatNavigation, sheet, gameSide, mapPanel, drawMap, journal} from './play.js';
 
 const main = document.querySelector('#content'), dialog = document.querySelector('#dialog'), toast = document.querySelector('#notice');
@@ -93,6 +94,7 @@ function showUpdateError(status, error) {
 function showSettings(openSection) {
   if (!state.settings) return;
   dialogBody(t('Настройки'), settingsPanel(state.settings, openSection));
+  connectModels(dialog.querySelector('#settings-form'));
   dialog.querySelector('#settings-form').addEventListener('invalid', event => {
     if (event.target === event.currentTarget.querySelector(':invalid')) event.target.closest('details').open = true;
   }, true);
@@ -591,6 +593,11 @@ document.addEventListener('click', async event => {
 
 
   const target = actionTarget(event.target);
+  if (event.target.closest('.campaign-exports a') && dialog.querySelector('#campaign-form')?.dataset.edited) {
+    event.preventDefault();
+    dialogError(t('Сохраните изменения перед экспортом.'));
+    return;
+  }
 
 
   if (!target || target.disabled) return;
@@ -698,10 +705,39 @@ document.addEventListener('click', async event => {
     await openBehaviorEditor(state.settings, settings => { state.settings = settings; });
     return;
   }
+  if (a === 'campaign-menu') {
+    const item = state.items.find(c => c.id === v);
+    if (item) dialogBody([item.title,item.heroName,t('Чат №') + item.chatNumber].filter(Boolean).join(' · '), campaignMenu(item));
+    return;
+  }
+  if (['edit-campaign','new-chat','new-character'].includes(a)) {
+    const item = state.items.find(c => c.id === v);
+    if (!item || target.parentElement.inert) return;
+    const menu = target.parentElement;
+    menu.inert = true;
+    const url = '/api/campaigns/' + encodeURIComponent(v);
+    try {
+      if (a === 'edit-campaign') {
+        const c = await api(url);
+        if (!dialog.open || !menu.isConnected) return;
+        dialogBody(t('Редактировать кампанию'),campaignEditor(c));
+        dialog.scrollTop = 0;
+        dialog.querySelector('[name=title]').focus({preventScroll:true});
+      } else {
+        const c = await api(url + '/chats', {method:'POST',body:JSON.stringify({revision:item.revision,withHero:a === 'new-chat'})});
+        if (dialog.open && menu.isConnected) {
+          dialog.close();
+          go('campaign/' + c.id + '/chat');
+        } else if (state.page === 'archive') await route();
+      }
+    } catch (error) { dialogError(error.message); }
+    finally { menu.inert = false; }
+    return;
+  }
   if (a === 'delete-confirm') {
     const item = state.items.find(campaign => campaign.id === v);
     if (!item) return;
-    dialogBody(t('Удалить «') + item.title + '»?', '<p>' + t('Кампания, её герои и журнал будут удалены с этого устройства.') + '</p>' +
+    dialogBody(t('Удалить «') + item.title + ' · ' + t('Чат №') + item.chatNumber + '»?', '<p>' + t('Кампания, её герои и журнал будут удалены с этого устройства.') + '</p>' +
       '<p class="error" role="alert"></p><div class="actions end">' + btn('close', t('Отмена'), 'secondary') + btn('delete-campaign', t('Удалить кампанию'), 'danger-btn', '', v) + '</div>');
     return;
   }
@@ -828,7 +864,7 @@ document.addEventListener('click', async event => {
   if (a === 'start') {
 
 
-    if (!state.settings.configured && !(state.c.keepStart && !state.c.previousHeroes.length)) {
+    if (!state.settings.configured && !((state.c.keepStart || state.c.openingText) && !state.c.previousHeroes.length)) {
 
 
       showSettings('models');
@@ -974,11 +1010,26 @@ document.addEventListener('input', event => {
 
   const f = event.target.form;
   if (f?.id === 'settings-form') f.dataset.edited = '1';
+  if (event.target.id === 'archive-search') {
+    const term = event.target.value.trim().toLowerCase();
+    let count = 0;
+    for (const row of main.querySelectorAll('.archive-row')) {
+      row.hidden = !row.textContent.toLowerCase().includes(term);
+      if (!row.hidden) count++;
+    }
+    main.querySelector('#archive-empty').hidden = !!count;
+  }
 
 
-  if (f?.id === 'world-form') {
+  if (f?.id === 'world-form' || f?.id === 'campaign-form') {
     const impulse = f.elements.system.value === 'impulse';
     f.querySelector('#difficulty-hint').textContent = t((impulse ? impulseHints : difficultyHints)[f.elements.difficulty.value]);
+    if (f.id === 'campaign-form') {
+      f.elements.start.required = !!f.elements.keepStart?.checked;
+      if (event.target.name === 'opening') f.elements.fixed.checked = true;
+      f.dataset.edited = '1';
+      return;
+    }
     f.elements.start.required = f.elements.keepStart.checked;
     f.elements.start.closest('label').querySelector('.optional').hidden = f.elements.keepStart.checked;
     localSet('world-draft', Object.fromEntries(new FormData(f)));
@@ -1049,9 +1100,7 @@ document.addEventListener('submit', async event => {
 
       const payload = {
 
-        gmModel: val('gmModel'),
-
-        memoryModel: val('memoryModel'),
+        ...modelValues(f),
 
         theme: val('theme'),
         language: val('language'),
@@ -1093,6 +1142,15 @@ document.addEventListener('submit', async event => {
 
 
 
+    if (f.id === 'campaign-form') {
+      const payload = {...Object.fromEntries(data), type:'editCampaign', revision:Number(f.dataset.revision),
+        requestId:crypto.randomUUID(), keepStart:data.has('keepStart'), fixed:data.has('fixed')};
+      await api('/api/campaigns/' + encodeURIComponent(f.dataset.id) + '/commands',{method:'POST',body:JSON.stringify(payload)});
+      dialog.close();
+      await route();
+      notify(t('Настройки сохранены.'));
+      return;
+    }
     if (f.id === 'world-form') {
 
 

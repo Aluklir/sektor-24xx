@@ -1,6 +1,7 @@
 import {t} from './i18n.js';
 import {btn, e, field, icon, submit} from './ui.js';
 import {THEMES} from './themes.js';
+import {modelControls} from './models.js';
 
 function group(id, glyph, title, detail, controls, open) {
   return '<details class="settings-group" name="settings-section" id="settings-' + id + '"' + (open ? ' open' : '') + '>' +
@@ -15,9 +16,7 @@ export function settingsPanel(s, openSection) {
       type: 'password', autocomplete: 'new-password', placeholder: s.configured ? t('Ключ сохранён') : 'sk_…',
       hint: t('Ключ хранится на этом устройстве.')
     });
-  const models = connection +
-    field('gmModel', t('Модель ведущего'), {required: true, max: 140, value: s.gmModel}) +
-    field('memoryModel', t('Модель памяти'), {required: true, max: 140, value: s.memoryModel}) +
+  const models = connection + modelControls(s) +
     btn('edit-behavior', t('Настройка поведения моделей'), 'secondary', 'gm');
   const number = (id, label, min, high, hint) => field(id, label, {type: 'number', required: true, value: s[id], min, high, hint});
   const memory = '<p class="hint">' + t('Сколько последних сообщений включать в контекст ведущего?') + '</p><div class="setting-grid">' +

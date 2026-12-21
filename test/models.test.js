@@ -29,12 +29,9 @@ test('edited role instructions reach the next request for each model and survive
   const adapter = createAI({getSettings:() => ({...settings.get(), ...cfg()}), fetchImpl:async (_url, init) => {
     const {model, messages} = JSON.parse(init.body);
     const input = JSON.parse(messages[1].content);
-    if (Array.isArray(input)) {
-      const translations = input.map(value => value === styles.gmBehavior ? 'Use short dialogue.' : 'Group clues by witness.');
-      return fake({choices:[{finish_reason:'stop',message:{content:JSON.stringify({translations})}}]});
-    }
+    assert.ok(!Array.isArray(input));
     calls.push([model, input.style]);
-    const reply = model === settings.get().gmModel
+    const reply = input.mode
       ? {kind:'scene', text:'У причала пусто.', effects:{injuries:[],conditions:[]}}
       : {summary:'The pier emptied.',summaryRu:'Причал опустел.'};
     return fake({choices:[{finish_reason:'stop', message:{content:JSON.stringify(reply)}}]});
@@ -48,7 +45,18 @@ test('edited role instructions reach the next request for each model and survive
   await adapter.summarize(c);
   const {gmModel, memoryModel, gmBehavior} = settings.publicView();
   assert.equal(gmBehavior, styles.gmBehavior);
-  assert.deepEqual(calls, [[gmModel,oldStyle], [gmModel,'Use short dialogue.'], [memoryModel,'Group clues by witness.']]);
+  settings.update({sameModel:true});
+  settings = makeSettings(dir, {});
+  const summary = await adapter.summarize(c);
+  assert.equal(summary.usage.role,'memory');
+  assert.deepEqual(calls, [[gmModel,oldStyle], [gmModel,styles.gmBehavior], [memoryModel,styles.memoryBehavior], [gmModel,styles.memoryBehavior]]);
+  settings.update({universalModel:'demo/shared'});
+  await adapter.turn(c,'action');
+  await adapter.summarize(c);
+  settings.update({sameModel:false});
+  await adapter.turn(c,'action');
+  await adapter.summarize(c);
+  assert.deepEqual(calls.slice(-4).map(([id])=>id),['demo/shared','demo/shared',gmModel,memoryModel]);
 });
 
 test('configured role windows preserve chronology and never repeat the current action or verbatim notes', () => {
