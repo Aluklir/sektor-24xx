@@ -1,55 +1,46 @@
 import {t} from './i18n.js';
 import {api,btn,e,icon} from './ui.js';
+import {isRpLab,recommendations} from './model-policy.js';
 
 const roles = {
-  gmModel:['Ведущий','Диалоги и сюжет',/sonnet|opus|argon|gemini.*pro|gpt-5(?!.*mini)|deepseek.*v[34]|kimi|mistral.*large/i],
-  memoryModel:['Память','Короткие сводки',/flash|mini|haiku|lite|small|nano|deepseek.*chat/i],
-  universalModel:['Универсальная модель','Отыгрыш и сводки',/sonnet|gemini.*(flash|pro|argon)|gpt-5|gpt-4\.1|deepseek.*v[34]|kimi/i]
-};
-const presets = {
-  gmModel:['google/gemini-4-argon','anthropic/claude-sonnet-4.6','anthropic/claude-opus-4.6','google/gemini-3.1-pro-preview','openai/gpt-5.4','deepseek/deepseek-v3.2'],
-  memoryModel:['google/gemini-3.8-flash','openai/gpt-5.4-mini','anthropic/claude-haiku-4.5','google/gemini-2.5-flash','openai/gpt-4.1-mini','google/gemini-2.5-flash-lite'],
-  universalModel:['google/gemini-3.8-flash','anthropic/claude-sonnet-4.6','google/gemini-3.1-pro-preview','openai/gpt-5.4','google/gemini-4-argon','deepseek/deepseek-v3.2']
+  gmModel:['Ведущий','Диалоги и сюжет'],
+  memoryModel:['Память','Короткие сводки'],
+  universalModel:['Универсальная модель','Отыгрыш и сводки']
 };
 const labels = {up:'Работает',down:'Сбой',degraded:'Перебои',unknown:'Нет статуса',missing:'Нет в каталоге',
+  error:'Ошибка запроса',provider_context:'Лимит контекста',provider_stopped:'Ответ остановлен',provider_request:'Запрос отклонён',
   success:'Есть ответ',provider_key:'Ошибка ключа',provider_model:'Нет доступа',provider_rate:'Лимит запросов',
   provider_quota:'Нет квоты',provider_network:'Ошибка сети',provider_unavailable:'Сбой сервиса',model_format:'Ошибка формата'};
 
 export function shortlist(role,catalog) {
-  const base = presets[role];
-  if (!catalog?.checkedAt) return [...base];
-  const rank = id => {
-    const index = base.indexOf(id);
-    return index >= 0 ? index : roles[role][2].test(id) ? 10 : 20;
-  };
-  const rows = catalog.models.filter(m=>!/(?:coder|codex|vision-only|search|guard|robotics|computer-use|deep-research)/i.test(m.id));
-  const order = {up:0,degraded:1,down:2,unknown:3};
-  const byHealth = (a,b)=>order[a.status]-order[b.status];
-  rows.sort((a,b)=>Number(rank(a.id)===20)-Number(rank(b.id)===20) ||
-    Number(a.status==='unknown')-Number(b.status==='unknown') ||
-    rank(a.id)-rank(b.id) || byHealth(a,b) || b.id.localeCompare(a.id,'en',{numeric:true}));
-  const chosen = [];
-  for (const limit of [2,6]) for (const {id} of rows) {
-    if (chosen.length === 6) break;
-    if (!chosen.includes(id) && chosen.filter(i=>i.split('/')[0]===id.split('/')[0]).length < limit) chosen.push(id);
-  }
-  return chosen.sort((a,b)=>byHealth(rows.find(r=>r.id===a),rows.find(r=>r.id===b)));
+  const base = recommendations[role];
+  const ids = new Set(catalog?.models.map(m=>m.id));
+  const candidates = base.filter(id=>!catalog?.checkedAt || ids.has(id));
+  const rank = id => ({up:0,unknown:1,degraded:2,down:3}[modelStatus(id,catalog).code] ?? 4);
+  // Keep Hydrogen and DeepSeek visible even if their current route is down.
+  const selected = candidates.slice(0,role==='universalModel'?2:1);
+  const others = candidates.slice(selected.length).sort((a,b)=>rank(a)-rank(b));
+  return [...selected,...others].slice(0,6).sort((a,b)=>rank(a)-rank(b));
 }
 
-function status(id,catalog) {
+export function modelStatus(id,catalog) {
   const row = catalog?.models.find(m=>m.id===id);
-  const code = catalog?.failed ? 'unknown' : row?.status || (catalog?.checkedAt ? 'missing' : 'unknown');
-  const result = catalog?.observations?.[id];
+  let code = catalog?.failed ? 'unknown' : row?.status || (catalog?.checkedAt ? 'missing' : 'unknown');
+  const observation = catalog?.observations?.[id];
+  const result = observation && Date.now()-observation.at < 15*60000 ? observation : null;
+  if (result && result.status !== 'success') code = Object.hasOwn(labels,result.status) ? result.status : 'error';
+  if (code === 'unknown' && result?.status === 'success') code = 'success';
   const last = result ? t(labels[result.status] || 'Ошибка запроса') + ' · ' + (result.ms/1000).toFixed(1) + ' ' + t('сек.') : '';
   return {code,label:t(labels[code]),last,result};
 }
 
 function options(role,id,catalog) {
   const ids = shortlist(role,catalog);
-  if (id && !ids.includes(id)) ids.push(id);
+  if (id && !isRpLab(id) && !ids.includes(id)) ids.push(id);
   return ids.map(value=>{
-    const {label,last} = status(value,catalog);
-    return '<option value="'+e(value)+'"'+(id===value?' selected':'')+'>'+e(label+' · '+value.split('/').pop()+(last?' · '+last:''))+'</option>';
+    const {label,result} = modelStatus(value,catalog);
+    const elapsed = result ? ' · '+(result.ms/1000).toFixed(1)+' '+t('сек.') : '';
+    return '<option value="'+e(value)+'"'+(id===value?' selected':'')+'>'+e(label+' · '+value.split('/').pop()+elapsed)+'</option>';
   }).join('') + '<option value="">'+t('Свой ID модели')+'</option>';
 }
 
@@ -86,8 +77,9 @@ export function connectModels(form) {
   let catalog;
   function show(box) {
     const id = selected(box);
-    const {code,label,result,last} = status(id,catalog);
-    box.querySelector('.model-detail div').innerHTML = '<span data-health="'+code+'">'+label+'</span> · '+e(id.split('/')[0])+
+    const {code,label,result,last} = modelStatus(id,catalog);
+    const color = result && result.status !== 'success' ? 'down' : code;
+    box.querySelector('.model-detail div').innerHTML = '<span data-health="'+color+'">'+label+'</span> · '+e(id.split('/')[0])+
       (result ? '<br>'+t('Последний запрос')+' · '+time(result.at)+' · '+e(last) : '');
   }
   function paint() {
@@ -109,7 +101,7 @@ export function connectModels(form) {
     info.textContent = catalog.failed ? t('Каталог недоступен') : 'Routmy · '+time(catalog.checkedAt);
     paint();
   }
-  group.addEventListener('toggle',()=>{if(group.open && !catalog) void load(false);});
+  group.addEventListener('toggle',()=>{if(group.open) void load(false);});
   refresh.onclick = ()=>load(true);
   group.addEventListener('change',event=>{
     const el = event.target;
@@ -136,12 +128,18 @@ export function connectModels(form) {
       error.textContent='';
       button.disabled=true;
       button.textContent=t('Проверка…');
+      const start = Date.now();
       try {
         const result = await api('/api/models/check',{method:'POST',body:JSON.stringify({model:id})});
         catalog ??= {models:[]};
         (catalog.observations ??= {})[id]=result;
         paint();
-      } catch (err) { error.textContent=err.message; await load(false); }
+      } catch (err) {
+        error.textContent=err.message;
+        catalog ??= {models:[]};
+        (catalog.observations ??= {})[id] = {at:Date.now(),ms:Date.now()-start,status:err.code || 'error'};
+        paint();
+      }
       finally { button.disabled=false; button.innerHTML=icon('pulse')+t('Проверить'); }
     };
   }

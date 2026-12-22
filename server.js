@@ -8,6 +8,7 @@ import { Game } from './lib/game.js';
 import { Store } from './lib/store.js';
 import { createAI } from './lib/ai.js';
 import {modelCatalog,modelId} from './lib/models.js';
+import {isRpLab} from './public/model-policy.js';
 import { InputError, makeSettings } from './lib/settings.js';
 import { prepareUpdate } from './lib/updates.js';
 import { launch } from './lib/launcher.js';
@@ -117,7 +118,7 @@ export function buildApp({ dataDir = process.env.SECTOR_DATA_DIR || join(project
       }
       if (path === '/api/models/check' && method === 'POST') {
         const {model} = await readBody(req);
-        if (typeof model !== 'string' || model.length > 140 || !modelId.test(model)) throw new InputError('Проверьте ID модели.');
+        if (typeof model !== 'string' || model.length > 140 || !modelId.test(model) || isRpLab(model)) throw new InputError('Проверьте ID модели.');
         if (checking) throw new InputError('Проверка уже идёт.',409);
         checking = true;
         try { return json(res,await game.ai.checkModel(model)); }

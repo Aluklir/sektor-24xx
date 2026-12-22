@@ -1,5 +1,9 @@
 // English equivalents of built-in interface strings.
 export const english = {
+  "RP Lab закрыт. Выберите другую модель.": "RP Lab is closed. Select another model.",
+  "Лимит контекста": "Context limit",
+  "Ответ остановлен": "Response stopped",
+  "Запрос отклонён": "Request rejected",
   "Начало игры": "Opening",
   "Поиск по кампании или герою": "Search by campaign or character",
   "Совпадений нет": "No matches",

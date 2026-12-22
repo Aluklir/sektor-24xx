@@ -82,6 +82,7 @@ test('a scene with no sheet report is retryable instead of silently losing the n
     choices: [{finish_reason: 'stop', message: {content: JSON.stringify(reply)}}]
   })});
   await assert.rejects(adapter.turn(fixture(), 'action'), {code: 'model_format'});
+  assert.equal(adapter.observations()['google/gemini-4-hydrogen'].status,'model_format');
   reply.effects = {injuries: ['Ушиб руки'], conditions: []};
   const result = await adapter.turn(fixture(), 'action');
   assert.deepEqual(result.reply.effects, reply.effects);
@@ -147,7 +148,7 @@ test('provider is bounded to rout.my; individual malformed completions report us
   let calls = 0;
   const adapter = createAI({getSettings:cfg, fetchImpl:async(url,init) => {
     calls++; assert.equal(url,'https://api.rout.my/v1/chat/completions'); assert.equal(init.redirect,'error');
-    const body = JSON.parse(init.body); assert.equal(body.model,'google/gemini-4-argon');
+    const body = JSON.parse(init.body); assert.equal(body.model,'google/gemini-4-hydrogen');
     assert.equal(body.response_format.type,'json_object'); assert.ok(!init.body.includes('sk_example'));
     return fake({choices:[{finish_reason:'length',message:{content:'{}'}}],usage:{prompt_tokens:42,completion_tokens:4}});
   }});

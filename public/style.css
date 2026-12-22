@@ -2269,7 +2269,7 @@ button:disabled:active {
 .model-controls .text-btn { min-height: 40px; padding: 5px 0; font-size: .83rem; gap: 6px; }
 .model-controls .icon { width: 16px; height: 16px; flex-basis: 16px; }
 [data-health]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; }
-[data-health="up"] { color: var(--accent); }
+[data-health="up"], [data-health="success"] { color: var(--accent); }
 [data-health="down"], [data-health="degraded"] { color: var(--danger); }
 
 /* Archive and campaign tools */

@@ -327,6 +327,7 @@ export async function api(path, options = {}) {
 
 
     error.status = response.status;
+    error.code = data.code;
 
 
 
